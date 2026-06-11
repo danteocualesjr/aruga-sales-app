@@ -32,3 +32,15 @@ export const STATUS_LABELS: Record<string, string> = {
   reserved: "Reserved",
   sold: "Sold",
 };
+
+export const STAGE_LABELS: Record<string, string> = {
+  new: "New",
+  contacted: "Contacted",
+  site_visit: "Site Visit",
+  offer: "Offer Made",
+  won: "Won",
+  lost: "Lost",
+};
+
+export const STAGE_ORDER = ["new", "contacted", "site_visit", "offer", "won", "lost"] as const;
+export type StageKey = (typeof STAGE_ORDER)[number];

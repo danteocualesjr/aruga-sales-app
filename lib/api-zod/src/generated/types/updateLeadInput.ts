@@ -5,7 +5,9 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { LeadStage } from './leadStage';
 
 export interface UpdateLeadInput {
   brokerNotes?: string | null;
+  stage?: LeadStage;
 }

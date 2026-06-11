@@ -36,6 +36,8 @@ export const ListLeadsResponseItem = zod.object({
   "unitType": zod.enum(['studio', '1br', '2br', '3br', 'villa']),
   "timeframe": zod.enum(['within_3_months', '3_to_6_months', '6_to_12_months', 'over_1_year', 'just_looking']),
   "score": zod.enum(['hot', 'warm', 'cold']),
+  "stage": zod.enum(['new', 'contacted', 'site_visit', 'offer', 'won', 'lost']),
+  "unitId": zod.number().nullish(),
   "aiSummary": zod.string().nullish(),
   "brokerNotes": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
@@ -76,6 +78,8 @@ export const GetLeadResponse = zod.object({
   "unitType": zod.enum(['studio', '1br', '2br', '3br', 'villa']),
   "timeframe": zod.enum(['within_3_months', '3_to_6_months', '6_to_12_months', 'over_1_year', 'just_looking']),
   "score": zod.enum(['hot', 'warm', 'cold']),
+  "stage": zod.enum(['new', 'contacted', 'site_visit', 'offer', 'won', 'lost']),
+  "unitId": zod.number().nullish(),
   "aiSummary": zod.string().nullish(),
   "brokerNotes": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
@@ -84,14 +88,16 @@ export const GetLeadResponse = zod.object({
 
 
 /**
- * @summary Update broker notes on a lead
+ * Updates broker notes and/or stage on a lead.
+ * @summary Update a lead
  */
 export const UpdateLeadParams = zod.object({
   "id": zod.coerce.number()
 })
 
 export const UpdateLeadBody = zod.object({
-  "brokerNotes": zod.string().nullish()
+  "brokerNotes": zod.string().nullish(),
+  "stage": zod.enum(['new', 'contacted', 'site_visit', 'offer', 'won', 'lost']).optional()
 })
 
 export const UpdateLeadResponse = zod.object({
@@ -104,6 +110,66 @@ export const UpdateLeadResponse = zod.object({
   "unitType": zod.enum(['studio', '1br', '2br', '3br', 'villa']),
   "timeframe": zod.enum(['within_3_months', '3_to_6_months', '6_to_12_months', 'over_1_year', 'just_looking']),
   "score": zod.enum(['hot', 'warm', 'cold']),
+  "stage": zod.enum(['new', 'contacted', 'site_visit', 'offer', 'won', 'lost']),
+  "unitId": zod.number().nullish(),
+  "aiSummary": zod.string().nullish(),
+  "brokerNotes": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * Assigns a unit to a lead and atomically marks the unit as reserved.
+ * @summary Link a unit to a lead
+ */
+export const AssignUnitParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const AssignUnitBody = zod.object({
+  "unitId": zod.number()
+})
+
+export const AssignUnitResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "nationality": zod.string(),
+  "budgetRange": zod.enum(['under_10m', '10m_20m', '20m_40m', '40m_plus']),
+  "unitType": zod.enum(['studio', '1br', '2br', '3br', 'villa']),
+  "timeframe": zod.enum(['within_3_months', '3_to_6_months', '6_to_12_months', 'over_1_year', 'just_looking']),
+  "score": zod.enum(['hot', 'warm', 'cold']),
+  "stage": zod.enum(['new', 'contacted', 'site_visit', 'offer', 'won', 'lost']),
+  "unitId": zod.number().nullish(),
+  "aiSummary": zod.string().nullish(),
+  "brokerNotes": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * Removes the unit assignment and reverts the unit to available.
+ * @summary Unlink a unit from a lead
+ */
+export const UnassignUnitParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UnassignUnitResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "nationality": zod.string(),
+  "budgetRange": zod.enum(['under_10m', '10m_20m', '20m_40m', '40m_plus']),
+  "unitType": zod.enum(['studio', '1br', '2br', '3br', 'villa']),
+  "timeframe": zod.enum(['within_3_months', '3_to_6_months', '6_to_12_months', 'over_1_year', 'just_looking']),
+  "score": zod.enum(['hot', 'warm', 'cold']),
+  "stage": zod.enum(['new', 'contacted', 'site_visit', 'offer', 'won', 'lost']),
+  "unitId": zod.number().nullish(),
   "aiSummary": zod.string().nullish(),
   "brokerNotes": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
@@ -146,6 +212,26 @@ export const UpdateUnitResponse = zod.object({
   "building": zod.string().nullish(),
   "status": zod.enum(['available', 'reserved', 'sold']),
   "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * Returns aggregated counts for leads by score, leads by stage, and units by status.
+ * @summary Get pipeline analytics summary
+ */
+export const GetAnalyticsSummaryResponse = zod.object({
+  "leadsByScore": zod.array(zod.object({
+  "score": zod.enum(['hot', 'warm', 'cold']),
+  "count": zod.number()
+})),
+  "leadsByStage": zod.array(zod.object({
+  "stage": zod.enum(['new', 'contacted', 'site_visit', 'offer', 'won', 'lost']),
+  "count": zod.number()
+})),
+  "unitsByStatus": zod.array(zod.object({
+  "status": zod.enum(['available', 'reserved', 'sold']),
+  "count": zod.number()
+}))
 })
 
 

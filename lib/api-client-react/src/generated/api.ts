@@ -20,6 +20,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AnalyticsSummary,
+  AssignUnitInput,
   CreateLeadInput,
   ErrorResponse,
   HealthStatus,
@@ -363,7 +365,8 @@ export const getUpdateLeadUrl = (id: number,) => {
 }
 
 /**
- * @summary Update broker notes on a lead
+ * Updates broker notes and/or stage on a lead.
+ * @summary Update a lead
  */
 export const updateLead = async (id: number,
     updateLeadInput: UpdateLeadInput, options?: RequestInit): Promise<Lead> => {
@@ -413,7 +416,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateLeadMutationError = ErrorType<ErrorResponse>
 
     /**
- * @summary Update broker notes on a lead
+ * @summary Update a lead
  */
 export const useUpdateLead = <TError = ErrorType<ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLead>>, TError,{id: number;data: BodyType<UpdateLeadInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -424,6 +427,150 @@ export const useUpdateLead = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getUpdateLeadMutationOptions(options));
+    }
+
+export const getAssignUnitUrl = (id: number,) => {
+
+
+
+
+  return `/api/leads/${id}/assign-unit`
+}
+
+/**
+ * Assigns a unit to a lead and atomically marks the unit as reserved.
+ * @summary Link a unit to a lead
+ */
+export const assignUnit = async (id: number,
+    assignUnitInput: AssignUnitInput, options?: RequestInit): Promise<Lead> => {
+
+  return customFetch<Lead>(getAssignUnitUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      assignUnitInput,)
+  }
+);}
+
+
+
+
+export const getAssignUnitMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignUnit>>, TError,{id: number;data: BodyType<AssignUnitInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof assignUnit>>, TError,{id: number;data: BodyType<AssignUnitInput>}, TContext> => {
+
+const mutationKey = ['assignUnit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignUnit>>, {id: number;data: BodyType<AssignUnitInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  assignUnit(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AssignUnitMutationResult = NonNullable<Awaited<ReturnType<typeof assignUnit>>>
+    export type AssignUnitMutationBody = BodyType<AssignUnitInput>
+    export type AssignUnitMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Link a unit to a lead
+ */
+export const useAssignUnit = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignUnit>>, TError,{id: number;data: BodyType<AssignUnitInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof assignUnit>>,
+        TError,
+        {id: number;data: BodyType<AssignUnitInput>},
+        TContext
+      > => {
+      return useMutation(getAssignUnitMutationOptions(options));
+    }
+
+export const getUnassignUnitUrl = (id: number,) => {
+
+
+
+
+  return `/api/leads/${id}/assign-unit`
+}
+
+/**
+ * Removes the unit assignment and reverts the unit to available.
+ * @summary Unlink a unit from a lead
+ */
+export const unassignUnit = async (id: number, options?: RequestInit): Promise<Lead> => {
+
+  return customFetch<Lead>(getUnassignUnitUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getUnassignUnitMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unassignUnit>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unassignUnit>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['unassignUnit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unassignUnit>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  unassignUnit(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnassignUnitMutationResult = NonNullable<Awaited<ReturnType<typeof unassignUnit>>>
+
+    export type UnassignUnitMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Unlink a unit from a lead
+ */
+export const useUnassignUnit = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unassignUnit>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof unassignUnit>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getUnassignUnitMutationOptions(options));
     }
 
 export const getListUnitsUrl = () => {
@@ -575,4 +722,82 @@ export const useUpdateUnit = <TError = ErrorType<ErrorResponse>,
       > => {
       return useMutation(getUpdateUnitMutationOptions(options));
     }
+
+export const getGetAnalyticsSummaryUrl = () => {
+
+
+
+
+  return `/api/analytics/summary`
+}
+
+/**
+ * Returns aggregated counts for leads by score, leads by stage, and units by status.
+ * @summary Get pipeline analytics summary
+ */
+export const getAnalyticsSummary = async ( options?: RequestInit): Promise<AnalyticsSummary> => {
+
+  return customFetch<AnalyticsSummary>(getGetAnalyticsSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAnalyticsSummaryQueryKey = () => {
+    return [
+    `/api/analytics/summary`
+    ] as const;
+    }
+
+
+export const getGetAnalyticsSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getAnalyticsSummary>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAnalyticsSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAnalyticsSummary>>> = ({ signal }) => getAnalyticsSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsSummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAnalyticsSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getAnalyticsSummary>>>
+export type GetAnalyticsSummaryQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get pipeline analytics summary
+ */
+
+export function useGetAnalyticsSummary<TData = Awaited<ReturnType<typeof getAnalyticsSummary>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAnalyticsSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 

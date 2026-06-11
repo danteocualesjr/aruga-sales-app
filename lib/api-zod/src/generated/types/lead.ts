@@ -7,6 +7,7 @@
  */
 import type { BudgetRange } from './budgetRange';
 import type { LeadScore } from './leadScore';
+import type { LeadStage } from './leadStage';
 import type { Timeframe } from './timeframe';
 import type { UnitType } from './unitType';
 
@@ -20,6 +21,8 @@ export interface Lead {
   unitType: UnitType;
   timeframe: Timeframe;
   score: LeadScore;
+  stage: LeadStage;
+  unitId?: number | null;
   aiSummary?: string | null;
   brokerNotes?: string | null;
   createdAt: Date;

@@ -1,6 +1,7 @@
-import { pgTable, serial, text, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, pgEnum, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import { unitsTable } from "./units";
 
 export const leadScoreEnum = pgEnum("lead_score", ["hot", "warm", "cold"]);
 export const unitTypeEnum = pgEnum("unit_type", ["studio", "1br", "2br", "3br", "villa"]);
@@ -11,6 +12,14 @@ export const timeframeEnum = pgEnum("timeframe", [
   "6_to_12_months",
   "over_1_year",
   "just_looking",
+]);
+export const leadStageEnum = pgEnum("lead_stage", [
+  "new",
+  "contacted",
+  "site_visit",
+  "offer",
+  "won",
+  "lost",
 ]);
 
 export const leadsTable = pgTable("leads", {
@@ -23,6 +32,8 @@ export const leadsTable = pgTable("leads", {
   unitType: unitTypeEnum("unit_type").notNull(),
   timeframe: timeframeEnum("timeframe").notNull(),
   score: leadScoreEnum("score").notNull().default("cold"),
+  stage: leadStageEnum("stage").notNull().default("new"),
+  unitId: integer("unit_id").references(() => unitsTable.id, { onDelete: "set null" }),
   aiSummary: text("ai_summary"),
   brokerNotes: text("broker_notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),

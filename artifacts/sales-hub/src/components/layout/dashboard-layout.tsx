@@ -1,8 +1,14 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Building2, LogOut } from "lucide-react";
+import { LayoutDashboard, Building2, KanbanSquare, LogOut } from "lucide-react";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+
+  const navItems = [
+    { href: "/dashboard", icon: LayoutDashboard, label: "Leads" },
+    { href: "/dashboard/pipeline", icon: KanbanSquare, label: "Pipeline" },
+    { href: "/dashboard/units", icon: Building2, label: "Units" },
+  ];
 
   return (
     <div className="flex min-h-[100dvh] bg-background">
@@ -11,15 +17,24 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           <h2 className="font-serif text-2xl text-primary font-semibold tracking-wide">Aruga</h2>
           <p className="text-xs text-muted-foreground uppercase tracking-widest mt-1">Sales Command</p>
         </div>
-        <nav className="flex-1 p-4 space-y-2">
-          <Link href="/dashboard" className={`flex items-center gap-3 px-4 py-3 rounded-md transition-colors ${location === "/dashboard" ? "bg-primary text-primary-foreground font-medium" : "text-foreground hover:bg-muted"}`}>
-            <LayoutDashboard className="w-5 h-5" />
-            <span>Leads</span>
-          </Link>
-          <Link href="/dashboard/units" className={`flex items-center gap-3 px-4 py-3 rounded-md transition-colors ${location === "/dashboard/units" ? "bg-primary text-primary-foreground font-medium" : "text-foreground hover:bg-muted"}`}>
-            <Building2 className="w-5 h-5" />
-            <span>Units</span>
-          </Link>
+        <nav className="flex-1 p-4 space-y-1">
+          {navItems.map(({ href, icon: Icon, label }) => {
+            const active = location === href;
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`flex items-center gap-3 px-4 py-3 rounded-md transition-colors ${
+                  active
+                    ? "bg-primary text-primary-foreground font-medium"
+                    : "text-foreground hover:bg-muted"
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
         </nav>
         <div className="p-4 border-t border-border">
           <button className="flex w-full items-center gap-3 px-4 py-3 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">

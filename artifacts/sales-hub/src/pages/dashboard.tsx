@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
-import { useListLeads, getListLeadsQueryKey } from "@workspace/api-client-react";
+import { useListLeads, getListLeadsQueryKey, useGetAnalyticsSummary } from "@workspace/api-client-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { BUDGET_LABELS, TIMEFRAME_LABELS, UNIT_TYPE_LABELS } from "@/lib/constants";
+import { BUDGET_LABELS, TIMEFRAME_LABELS, UNIT_TYPE_LABELS, STAGE_LABELS } from "@/lib/constants";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
+import { ArrowUp, ArrowDown, ArrowUpDown, Flame, Thermometer, Snowflake, TrendingUp } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, Legend } from "recharts";
 
 type SortBy = "score" | "created_at" | "budget_range" | "unit_type";
 type SortOrder = "asc" | "desc";
@@ -17,35 +17,125 @@ interface SortState {
   sortOrder: SortOrder;
 }
 
-function SortButton({
-  label,
-  field,
-  sort,
-  onSort,
-}: {
-  label: string;
-  field: SortBy;
-  sort: SortState;
-  onSort: (field: SortBy) => void;
+function SortButton({ label, field, sort, onSort }: {
+  label: string; field: SortBy; sort: SortState; onSort: (field: SortBy) => void;
 }) {
   const active = sort.sortBy === field;
   return (
-    <button
-      onClick={() => onSort(field)}
-      className="flex items-center gap-1 font-medium text-left hover:text-foreground transition-colors"
-      data-testid={`sort-${field}`}
-    >
+    <button onClick={() => onSort(field)} className="flex items-center gap-1 font-medium text-left hover:text-foreground transition-colors">
       {label}
-      {active ? (
-        sort.sortOrder === "asc" ? (
-          <ArrowUp className="w-3 h-3" />
-        ) : (
-          <ArrowDown className="w-3 h-3" />
-        )
-      ) : (
-        <ArrowUpDown className="w-3 h-3 opacity-40" />
-      )}
+      {active ? sort.sortOrder === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" /> : <ArrowUpDown className="w-3 h-3 opacity-40" />}
     </button>
+  );
+}
+
+const SCORE_COLORS: Record<string, string> = { hot: "#ef4444", warm: "#f59e0b", cold: "#94a3b8" };
+const STATUS_COLORS: Record<string, string> = { available: "#22c55e", reserved: "#f59e0b", sold: "#94a3b8" };
+
+function AnalyticsSection() {
+  const { data: analytics, isLoading } = useGetAnalyticsSummary();
+
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {[0, 1, 2].map(i => <Skeleton key={i} className="h-48 rounded-lg" />)}
+      </div>
+    );
+  }
+
+  if (!analytics) return null;
+
+  const totalLeads = analytics.leadsByScore.reduce((s, r) => s + r.count, 0);
+  const hotCount = analytics.leadsByScore.find(r => r.score === "hot")?.count ?? 0;
+  const warmCount = analytics.leadsByScore.find(r => r.score === "warm")?.count ?? 0;
+  const availableUnits = analytics.unitsByStatus.find(r => r.status === "available")?.count ?? 0;
+
+  const stageData = analytics.leadsByStage.map(r => ({
+    stage: STAGE_LABELS[r.stage] ?? r.stage,
+    count: r.count,
+  }));
+
+  const scoreData = analytics.leadsByScore.map(r => ({
+    name: r.score.charAt(0).toUpperCase() + r.score.slice(1),
+    value: r.count,
+    color: SCORE_COLORS[r.score] ?? "#94a3b8",
+  }));
+
+  const unitData = analytics.unitsByStatus.map(r => ({
+    name: r.status.charAt(0).toUpperCase() + r.status.slice(1),
+    value: r.count,
+    color: STATUS_COLORS[r.status] ?? "#94a3b8",
+  }));
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="bg-card border border-border rounded-lg p-4">
+          <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1"><TrendingUp className="w-4 h-4" /> Total Leads</div>
+          <div className="text-3xl font-semibold font-serif">{totalLeads}</div>
+        </div>
+        <div className="bg-card border border-border rounded-lg p-4">
+          <div className="flex items-center gap-2 text-red-500 text-sm mb-1"><Flame className="w-4 h-4" /> Hot Leads</div>
+          <div className="text-3xl font-semibold font-serif text-red-500">{hotCount}</div>
+        </div>
+        <div className="bg-card border border-border rounded-lg p-4">
+          <div className="flex items-center gap-2 text-amber-500 text-sm mb-1"><Thermometer className="w-4 h-4" /> Warm Leads</div>
+          <div className="text-3xl font-semibold font-serif text-amber-500">{warmCount}</div>
+        </div>
+        <div className="bg-card border border-border rounded-lg p-4">
+          <div className="flex items-center gap-2 text-green-500 text-sm mb-1"><Snowflake className="w-4 h-4" /> Available Units</div>
+          <div className="text-3xl font-semibold font-serif text-green-500">{availableUnits}</div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="md:col-span-2 bg-card border border-border rounded-lg p-5">
+          <h3 className="font-serif text-base font-semibold mb-4 text-muted-foreground uppercase tracking-wider text-xs">Pipeline by Stage</h3>
+          {stageData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={160}>
+              <BarChart data={stageData} margin={{ top: 0, right: 0, bottom: 0, left: -20 }}>
+                <XAxis dataKey="stage" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-40 flex items-center justify-center text-muted-foreground text-sm">No leads yet</div>
+          )}
+        </div>
+
+        <div className="bg-card border border-border rounded-lg p-5">
+          <h3 className="font-serif text-base font-semibold mb-4 text-muted-foreground uppercase tracking-wider text-xs">Lead Score Mix</h3>
+          {scoreData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={160}>
+              <PieChart>
+                <Pie data={scoreData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={55} innerRadius={30}>
+                  {scoreData.map((entry, index) => <Cell key={index} fill={entry.color} />)}
+                </Pie>
+                <Legend iconSize={10} wrapperStyle={{ fontSize: 12 }} />
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-40 flex items-center justify-center text-muted-foreground text-sm">No leads yet</div>
+          )}
+        </div>
+
+        <div className="md:col-span-3 bg-card border border-border rounded-lg p-5">
+          <h3 className="font-serif text-base font-semibold mb-4 text-muted-foreground uppercase tracking-wider text-xs">Unit Inventory</h3>
+          <div className="flex gap-6">
+            {unitData.map(u => (
+              <div key={u.name} className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full inline-block" style={{ background: u.color }} />
+                <span className="text-sm text-muted-foreground">{u.name}</span>
+                <span className="text-sm font-semibold">{u.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -73,24 +163,18 @@ export default function Dashboard() {
           <p className="text-muted-foreground mt-2">Manage your prospects and prioritize outreach.</p>
         </div>
 
+        <AnalyticsSection />
+
         <div className="bg-card rounded-lg border border-border overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>
-                  <SortButton label="Score" field="score" sort={sort} onSort={handleSort} />
-                </TableHead>
+                <TableHead><SortButton label="Score" field="score" sort={sort} onSort={handleSort} /></TableHead>
                 <TableHead>Prospect</TableHead>
-                <TableHead>
-                  <SortButton label="Unit Interest" field="unit_type" sort={sort} onSort={handleSort} />
-                </TableHead>
-                <TableHead>
-                  <SortButton label="Budget" field="budget_range" sort={sort} onSort={handleSort} />
-                </TableHead>
-                <TableHead>
-                  <SortButton label="Date Added" field="created_at" sort={sort} onSort={handleSort} />
-                </TableHead>
-                <TableHead>Timeline</TableHead>
+                <TableHead><SortButton label="Unit Interest" field="unit_type" sort={sort} onSort={handleSort} /></TableHead>
+                <TableHead><SortButton label="Budget" field="budget_range" sort={sort} onSort={handleSort} /></TableHead>
+                <TableHead><SortButton label="Date Added" field="created_at" sort={sort} onSort={handleSort} /></TableHead>
+                <TableHead>Stage</TableHead>
                 <TableHead>Summary</TableHead>
               </TableRow>
             </TableHeader>
@@ -98,79 +182,53 @@ export default function Dashboard() {
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
-                    <TableCell><Skeleton className="h-6 w-16" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-32 mb-1" /><Skeleton className="h-4 w-24" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-20" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-24" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-20" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-28" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-48" /></TableCell>
+                    {[16, 32, 20, 24, 20, 16, 48].map((w, j) => (
+                      <TableCell key={j}><Skeleton className={`h-6 w-${w}`} /></TableCell>
+                    ))}
                   </TableRow>
                 ))
               ) : leads && leads.length > 0 ? (
                 leads.map(lead => (
-                  <TableRow
-                    key={lead.id}
-                    className="cursor-pointer hover:bg-muted/50 transition-colors"
-                    data-testid={`row-lead-${lead.id}`}
-                  >
+                  <TableRow key={lead.id} className="cursor-pointer hover:bg-muted/50 transition-colors">
                     <TableCell>
                       <Link href={`/leads/${lead.id}`} className="block">
-                        <Badge
-                          variant="outline"
-                          className={`
-                            ${lead.score === "hot" ? "bg-red-500/10 text-red-500 border-red-500/20" : ""}
-                            ${lead.score === "warm" ? "bg-amber-500/10 text-amber-500 border-amber-500/20" : ""}
-                            ${lead.score === "cold" ? "bg-slate-500/10 text-slate-500 border-slate-500/20" : ""}
-                          `}
-                          data-testid={`badge-score-${lead.id}`}
-                        >
+                        <Badge variant="outline" className={`
+                          ${lead.score === "hot" ? "bg-red-500/10 text-red-500 border-red-500/20" : ""}
+                          ${lead.score === "warm" ? "bg-amber-500/10 text-amber-500 border-amber-500/20" : ""}
+                          ${lead.score === "cold" ? "bg-slate-500/10 text-slate-500 border-slate-500/20" : ""}
+                        `}>
                           {lead.score.toUpperCase()}
                         </Badge>
                       </Link>
                     </TableCell>
                     <TableCell>
                       <Link href={`/leads/${lead.id}`} className="block">
-                        <div className="font-medium" data-testid={`text-name-${lead.id}`}>{lead.name}</div>
+                        <div className="font-medium">{lead.name}</div>
                         <div className="text-xs text-muted-foreground">{lead.nationality}</div>
                       </Link>
                     </TableCell>
-                    <TableCell>
-                      <Link href={`/leads/${lead.id}`} className="block">
-                        {UNIT_TYPE_LABELS[lead.unitType] ?? lead.unitType}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={`/leads/${lead.id}`} className="block">
-                        {BUDGET_LABELS[lead.budgetRange] ?? lead.budgetRange}
-                      </Link>
-                    </TableCell>
+                    <TableCell><Link href={`/leads/${lead.id}`} className="block">{UNIT_TYPE_LABELS[lead.unitType] ?? lead.unitType}</Link></TableCell>
+                    <TableCell><Link href={`/leads/${lead.id}`} className="block">{BUDGET_LABELS[lead.budgetRange] ?? lead.budgetRange}</Link></TableCell>
                     <TableCell>
                       <Link href={`/leads/${lead.id}`} className="block text-sm text-muted-foreground">
-                        {new Date(lead.createdAt).toLocaleDateString("en-PH", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
+                        {new Date(lead.createdAt).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}
                       </Link>
                     </TableCell>
                     <TableCell>
                       <Link href={`/leads/${lead.id}`} className="block">
-                        {TIMEFRAME_LABELS[lead.timeframe] ?? lead.timeframe}
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">
+                          {STAGE_LABELS[lead.stage ?? "new"] ?? lead.stage}
+                        </span>
                       </Link>
                     </TableCell>
                     <TableCell className="max-w-[200px] truncate text-sm text-muted-foreground">
-                      <Link href={`/leads/${lead.id}`} className="block truncate">
-                        {lead.aiSummary ?? "No summary yet"}
-                      </Link>
+                      <Link href={`/leads/${lead.id}`} className="block truncate">{lead.aiSummary ?? "No summary yet"}</Link>
                     </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                    No leads found.
-                  </TableCell>
+                  <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No leads found.</TableCell>
                 </TableRow>
               )}
             </TableBody>

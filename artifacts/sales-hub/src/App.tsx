@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import PublicForm from "@/pages/public-form";
 import Dashboard from "@/pages/dashboard";
+import Pipeline from "@/pages/pipeline";
 import LeadDetail from "@/pages/lead-detail";
 import UnitsBoard from "@/pages/units-board";
 
@@ -15,6 +16,7 @@ function Router() {
     <Switch>
       <Route path="/" component={PublicForm} />
       <Route path="/dashboard" component={Dashboard} />
+      <Route path="/dashboard/pipeline" component={Pipeline} />
       <Route path="/dashboard/units" component={UnitsBoard} />
       <Route path="/leads/:id" component={LeadDetail} />
       <Route component={NotFound} />

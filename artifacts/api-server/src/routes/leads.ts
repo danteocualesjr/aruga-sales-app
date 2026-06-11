@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { leadsTable } from "@workspace/db";
+import { leadsTable, unitsTable } from "@workspace/db";
 import { eq, desc, asc } from "drizzle-orm";
 import {
   ListLeadsQueryParams,
@@ -8,6 +8,9 @@ import {
   GetLeadParams,
   UpdateLeadParams,
   UpdateLeadBody,
+  AssignUnitParams,
+  AssignUnitBody,
+  UnassignUnitParams,
 } from "@workspace/api-zod";
 import { openai } from "@workspace/integrations-openai-ai-server";
 
@@ -164,12 +167,20 @@ router.patch("/leads/:id", async (req, res) => {
     return;
   }
 
+  const updateData: Partial<typeof leadsTable.$inferInsert> = {
+    updatedAt: new Date(),
+  };
+
+  if ("brokerNotes" in body.data) {
+    updateData.brokerNotes = body.data.brokerNotes ?? null;
+  }
+  if (body.data.stage !== undefined) {
+    updateData.stage = body.data.stage;
+  }
+
   const [updated] = await db
     .update(leadsTable)
-    .set({
-      brokerNotes: body.data.brokerNotes ?? null,
-      updatedAt: new Date(),
-    })
+    .set(updateData)
     .where(eq(leadsTable.id, params.data.id))
     .returning();
 
@@ -179,6 +190,102 @@ router.patch("/leads/:id", async (req, res) => {
   }
 
   res.json(updated);
+});
+
+router.post("/leads/:id/assign-unit", async (req, res) => {
+  const params = AssignUnitParams.safeParse({ id: Number(req.params.id) });
+  const body = AssignUnitBody.safeParse(req.body);
+
+  if (!params.success || !body.success) {
+    res.status(400).json({ error: "Invalid request" });
+    return;
+  }
+
+  const [lead] = await db
+    .select()
+    .from(leadsTable)
+    .where(eq(leadsTable.id, params.data.id))
+    .limit(1);
+
+  if (!lead) {
+    res.status(404).json({ error: "Lead not found" });
+    return;
+  }
+
+  const [unit] = await db
+    .select()
+    .from(unitsTable)
+    .where(eq(unitsTable.id, body.data.unitId))
+    .limit(1);
+
+  if (!unit) {
+    res.status(404).json({ error: "Unit not found" });
+    return;
+  }
+
+  if (unit.status !== "available") {
+    res.status(409).json({ error: "Unit is not available" });
+    return;
+  }
+
+  const [updatedLead] = await db.transaction(async (tx) => {
+    await tx
+      .update(unitsTable)
+      .set({ status: "reserved", updatedAt: new Date() })
+      .where(eq(unitsTable.id, body.data.unitId));
+
+    if (lead.unitId && lead.unitId !== body.data.unitId) {
+      await tx
+        .update(unitsTable)
+        .set({ status: "available", updatedAt: new Date() })
+        .where(eq(unitsTable.id, lead.unitId));
+    }
+
+    return tx
+      .update(leadsTable)
+      .set({ unitId: body.data.unitId, updatedAt: new Date() })
+      .where(eq(leadsTable.id, params.data.id))
+      .returning();
+  });
+
+  res.json(updatedLead);
+});
+
+router.delete("/leads/:id/assign-unit", async (req, res) => {
+  const params = UnassignUnitParams.safeParse({ id: Number(req.params.id) });
+
+  if (!params.success) {
+    res.status(400).json({ error: "Invalid ID" });
+    return;
+  }
+
+  const [lead] = await db
+    .select()
+    .from(leadsTable)
+    .where(eq(leadsTable.id, params.data.id))
+    .limit(1);
+
+  if (!lead) {
+    res.status(404).json({ error: "Lead not found" });
+    return;
+  }
+
+  const [updatedLead] = await db.transaction(async (tx) => {
+    if (lead.unitId) {
+      await tx
+        .update(unitsTable)
+        .set({ status: "available", updatedAt: new Date() })
+        .where(eq(unitsTable.id, lead.unitId));
+    }
+
+    return tx
+      .update(leadsTable)
+      .set({ unitId: null, updatedAt: new Date() })
+      .where(eq(leadsTable.id, params.data.id))
+      .returning();
+  });
+
+  res.json(updatedLead);
 });
 
 export default router;

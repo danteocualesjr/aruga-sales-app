@@ -18,6 +18,18 @@ export const LeadScore = {
   cold: 'cold',
 } as const;
 
+export type LeadStage = typeof LeadStage[keyof typeof LeadStage];
+
+
+export const LeadStage = {
+  new: 'new',
+  contacted: 'contacted',
+  site_visit: 'site_visit',
+  offer: 'offer',
+  won: 'won',
+  lost: 'lost',
+} as const;
+
 export type UnitType = typeof UnitType[keyof typeof UnitType];
 
 
@@ -69,6 +81,8 @@ export interface Lead {
   unitType: UnitType;
   timeframe: Timeframe;
   score: LeadScore;
+  stage: LeadStage;
+  unitId?: number | null;
   aiSummary?: string | null;
   brokerNotes?: string | null;
   createdAt: string;
@@ -87,6 +101,11 @@ export interface CreateLeadInput {
 
 export interface UpdateLeadInput {
   brokerNotes?: string | null;
+  stage?: LeadStage;
+}
+
+export interface AssignUnitInput {
+  unitId: number;
 }
 
 export interface Unit {
@@ -101,6 +120,27 @@ export interface Unit {
 
 export interface UpdateUnitInput {
   status: UnitStatus;
+}
+
+export type AnalyticsSummaryLeadsByScoreItem = {
+  score: LeadScore;
+  count: number;
+};
+
+export type AnalyticsSummaryLeadsByStageItem = {
+  stage: LeadStage;
+  count: number;
+};
+
+export type AnalyticsSummaryUnitsByStatusItem = {
+  status: UnitStatus;
+  count: number;
+};
+
+export interface AnalyticsSummary {
+  leadsByScore: AnalyticsSummaryLeadsByScoreItem[];
+  leadsByStage: AnalyticsSummaryLeadsByStageItem[];
+  unitsByStatus: AnalyticsSummaryUnitsByStatusItem[];
 }
 
 export interface ErrorResponse {

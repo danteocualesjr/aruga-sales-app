@@ -14,6 +14,8 @@ tags:
     description: Lead management
   - name: units
     description: Unit inventory management
+  - name: analytics
+    description: Analytics and reporting
 paths:
   /healthz:
     get:
@@ -103,7 +105,8 @@ paths:
     patch:
       operationId: updateLead
       tags: [leads]
-      summary: Update broker notes on a lead
+      summary: Update a lead
+      description: Updates broker notes and/or stage on a lead.
       parameters:
         - name: id
           in: path
@@ -119,6 +122,68 @@ paths:
       responses:
         "200":
           description: Updated lead
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "404":
+          description: Lead not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /leads/{id}/assign-unit:
+    post:
+      operationId: assignUnit
+      tags: [leads]
+      summary: Link a unit to a lead
+      description: Assigns a unit to a lead and atomically marks the unit as reserved.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignUnitInput"
+      responses:
+        "200":
+          description: Updated lead with linked unit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "404":
+          description: Lead or unit not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Unit is not available
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: unassignUnit
+      tags: [leads]
+      summary: Unlink a unit from a lead
+      description: Removes the unit assignment and reverts the unit to available.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated lead with unit unlinked
           content:
             application/json:
               schema:
@@ -177,6 +242,20 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /analytics/summary:
+    get:
+      operationId: getAnalyticsSummary
+      tags: [analytics]
+      summary: Get pipeline analytics summary
+      description: Returns aggregated counts for leads by score, leads by stage, and units by status.
+      responses:
+        "200":
+          description: Analytics summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsSummary"
+
 components:
   schemas:
     HealthStatus:
@@ -190,6 +269,10 @@ components:
     LeadScore:
       type: string
       enum: [hot, warm, cold]
+
+    LeadStage:
+      type: string
+      enum: [new, contacted, site_visit, offer, won, lost]
 
     UnitType:
       type: string
@@ -237,6 +320,11 @@ components:
           $ref: "#/components/schemas/Timeframe"
         score:
           $ref: "#/components/schemas/LeadScore"
+        stage:
+          $ref: "#/components/schemas/LeadStage"
+        unitId:
+          type: integer
+          nullable: true
         aiSummary:
           type: string
           nullable: true
@@ -259,6 +347,7 @@ components:
         - unitType
         - timeframe
         - score
+        - stage
         - createdAt
         - updatedAt
 
@@ -295,6 +384,16 @@ components:
         brokerNotes:
           type: string
           nullable: true
+        stage:
+          $ref: "#/components/schemas/LeadStage"
+
+    AssignUnitInput:
+      type: object
+      properties:
+        unitId:
+          type: integer
+      required:
+        - unitId
 
     Unit:
       type: object
@@ -330,6 +429,44 @@ components:
           $ref: "#/components/schemas/UnitStatus"
       required:
         - status
+
+    AnalyticsSummary:
+      type: object
+      properties:
+        leadsByScore:
+          type: array
+          items:
+            type: object
+            properties:
+              score:
+                $ref: "#/components/schemas/LeadScore"
+              count:
+                type: integer
+            required: [score, count]
+        leadsByStage:
+          type: array
+          items:
+            type: object
+            properties:
+              stage:
+                $ref: "#/components/schemas/LeadStage"
+              count:
+                type: integer
+            required: [stage, count]
+        unitsByStatus:
+          type: array
+          items:
+            type: object
+            properties:
+              status:
+                $ref: "#/components/schemas/UnitStatus"
+              count:
+                type: integer
+            required: [status, count]
+      required:
+        - leadsByScore
+        - leadsByStage
+        - unitsByStatus
 
     ErrorResponse:
       type: object
