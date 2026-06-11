@@ -1,5 +1,5 @@
 kind = "slides"
-previewPath = "/aruga-sales-deck/"
+previewPath = "/deck/"
 title = "Aruga Sales Hub — Deck"
 version = "1.0.0"
 id = "artifacts/aruga-sales-deck"
@@ -11,7 +11,7 @@ version = "1.0.0"
 
 [[services]]
 name = "web"
-paths = [ "/aruga-sales-deck/" ]
+paths = [ "/deck/" ]
 localPort = 23149
 
 [services.development]
@@ -28,4 +28,4 @@ to = "/index.html"
 
 [services.env]
 PORT = "23149"
-BASE_PATH = "/aruga-sales-deck/"
+BASE_PATH = "/deck/"
