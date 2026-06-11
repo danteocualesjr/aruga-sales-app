@@ -109,7 +109,7 @@ export default function Slide1Cover() {
         >
           Aruga
           <br />
-          Sales Hub
+          Sales App
         </div>
 
         {/* Thin gold rule */}
