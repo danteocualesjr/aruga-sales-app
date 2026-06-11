@@ -81,6 +81,26 @@ paths:
                 $ref: "#/components/schemas/Lead"
 
   /leads/{id}:
+    delete:
+      operationId: deleteLead
+      tags: [leads]
+      summary: Delete a lead
+      description: Permanently removes a lead. If the lead had a linked unit, it is reverted to available.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Lead deleted
+        "404":
+          description: Lead not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     get:
       operationId: getLead
       tags: [leads]
@@ -429,6 +449,21 @@ components:
     UpdateLeadInput:
       type: object
       properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        nationality:
+          type: string
+        budgetRange:
+          $ref: "#/components/schemas/BudgetRange"
+        unitType:
+          $ref: "#/components/schemas/UnitType"
+        timeframe:
+          $ref: "#/components/schemas/Timeframe"
         brokerNotes:
           type: string
           nullable: true

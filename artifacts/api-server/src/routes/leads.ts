@@ -171,12 +171,15 @@ router.patch("/leads/:id", async (req, res) => {
     updatedAt: new Date(),
   };
 
-  if ("brokerNotes" in body.data) {
-    updateData.brokerNotes = body.data.brokerNotes ?? null;
-  }
-  if (body.data.stage !== undefined) {
-    updateData.stage = body.data.stage;
-  }
+  if (body.data.name !== undefined) updateData.name = body.data.name;
+  if (body.data.email !== undefined) updateData.email = body.data.email;
+  if (body.data.phone !== undefined) updateData.phone = body.data.phone;
+  if (body.data.nationality !== undefined) updateData.nationality = body.data.nationality;
+  if (body.data.budgetRange !== undefined) updateData.budgetRange = body.data.budgetRange;
+  if (body.data.unitType !== undefined) updateData.unitType = body.data.unitType;
+  if (body.data.timeframe !== undefined) updateData.timeframe = body.data.timeframe;
+  if ("brokerNotes" in body.data) updateData.brokerNotes = body.data.brokerNotes ?? null;
+  if (body.data.stage !== undefined) updateData.stage = body.data.stage;
 
   const [updated] = await db
     .update(leadsTable)
@@ -190,6 +193,37 @@ router.patch("/leads/:id", async (req, res) => {
   }
 
   res.json(updated);
+});
+
+router.delete("/leads/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  if (isNaN(id)) {
+    res.status(400).json({ error: "Invalid ID" });
+    return;
+  }
+
+  const [lead] = await db
+    .select()
+    .from(leadsTable)
+    .where(eq(leadsTable.id, id))
+    .limit(1);
+
+  if (!lead) {
+    res.status(404).json({ error: "Lead not found" });
+    return;
+  }
+
+  await db.transaction(async (tx) => {
+    if (lead.unitId) {
+      await tx
+        .update(unitsTable)
+        .set({ status: "available", updatedAt: new Date() })
+        .where(eq(unitsTable.id, lead.unitId));
+    }
+    await tx.delete(leadsTable).where(eq(leadsTable.id, id));
+  });
+
+  res.status(204).send();
 });
 
 router.post("/leads/:id/assign-unit", async (req, res) => {

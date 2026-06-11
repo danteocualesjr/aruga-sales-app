@@ -62,6 +62,15 @@ export const CreateLeadBody = zod.object({
 
 
 /**
+ * Permanently removes a lead. If the lead had a linked unit, it is reverted to available.
+ * @summary Delete a lead
+ */
+export const DeleteLeadParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
  * @summary Get a lead by ID
  */
 export const GetLeadParams = zod.object({
@@ -96,6 +105,13 @@ export const UpdateLeadParams = zod.object({
 })
 
 export const UpdateLeadBody = zod.object({
+  "name": zod.string().optional(),
+  "email": zod.string().email().optional(),
+  "phone": zod.string().optional(),
+  "nationality": zod.string().optional(),
+  "budgetRange": zod.enum(['under_10m', '10m_20m', '20m_40m', '40m_plus']).optional(),
+  "unitType": zod.enum(['studio', '1br', '2br', '3br', 'villa']).optional(),
+  "timeframe": zod.enum(['within_3_months', '3_to_6_months', '6_to_12_months', 'over_1_year', 'just_looking']).optional(),
   "brokerNotes": zod.string().nullish(),
   "stage": zod.enum(['new', 'contacted', 'site_visit', 'offer', 'won', 'lost']).optional()
 })

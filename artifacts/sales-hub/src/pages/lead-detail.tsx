@@ -2,6 +2,7 @@ import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import {
   useGetLead,
   useUpdateLead,
+  useDeleteLead,
   useAssignUnit,
   useUnassignUnit,
   useListUnits,
@@ -9,19 +10,22 @@ import {
   getGetLeadQueryKey,
   getListLeadsQueryKey,
 } from "@workspace/api-client-react";
-import { useRoute, Link } from "wouter";
-import { ArrowLeft, Mail, Phone, Globe, Calendar, Banknote, Building, Loader2, Link2, Link2Off, MailPlus, Copy, Check } from "lucide-react";
+import { useRoute, Link, useLocation } from "wouter";
+import { ArrowLeft, Mail, Phone, Globe, Calendar, Banknote, Building, Loader2, Link2, Link2Off, MailPlus, Copy, Check, Pencil, Trash2, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { BUDGET_LABELS, TIMEFRAME_LABELS, UNIT_TYPE_LABELS, STAGE_LABELS, STAGE_ORDER } from "@/lib/constants";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useState, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import type { StageKey } from "@/lib/constants";
+import type { Lead } from "@workspace/api-client-react";
 
 function LinkedUnitSection({ leadId, unitId }: { leadId: number; unitId: number | null | undefined }) {
   const { data: units } = useListUnits();
@@ -231,18 +235,214 @@ function DraftEmailModal({ leadId, leadName, open, onClose }: {
   );
 }
 
+interface EditFormState {
+  name: string;
+  email: string;
+  phone: string;
+  nationality: string;
+  budgetRange: string;
+  unitType: string;
+  timeframe: string;
+}
+
+function EditProspectModal({ lead, open, onClose, onSave }: {
+  lead: Lead;
+  open: boolean;
+  onClose: () => void;
+  onSave: (data: EditFormState) => void;
+}) {
+  const updateLead = useUpdateLead();
+  const [form, setForm] = useState<EditFormState>({
+    name: lead.name,
+    email: lead.email,
+    phone: lead.phone,
+    nationality: lead.nationality,
+    budgetRange: lead.budgetRange,
+    unitType: lead.unitType,
+    timeframe: lead.timeframe,
+  });
+
+  useEffect(() => {
+    if (open) {
+      setForm({
+        name: lead.name,
+        email: lead.email,
+        phone: lead.phone,
+        nationality: lead.nationality,
+        budgetRange: lead.budgetRange,
+        unitType: lead.unitType,
+        timeframe: lead.timeframe,
+      });
+    }
+  }, [open, lead]);
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    onSave(form);
+  }
+
+  function field(id: keyof EditFormState, label: string, placeholder?: string) {
+    return (
+      <div className="space-y-1.5">
+        <Label htmlFor={id} className="text-sm font-medium">{label}</Label>
+        <Input
+          id={id}
+          value={form[id]}
+          onChange={e => setForm(prev => ({ ...prev, [id]: e.target.value }))}
+          placeholder={placeholder}
+          className="text-sm"
+          disabled={updateLead.isPending}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="font-serif text-xl flex items-center gap-2">
+            <Pencil className="w-4 h-4 text-primary" />
+            Edit Prospect
+          </DialogTitle>
+          <DialogDescription>
+            Update contact information and preferences for this lead.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            {field("name", "Full Name", "e.g. Juan dela Cruz")}
+            {field("nationality", "Nationality", "e.g. Filipino")}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            {field("email", "Email", "email@example.com")}
+            {field("phone", "Phone", "+63 900 000 0000")}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-sm font-medium">Unit Preference</Label>
+            <Select
+              value={form.unitType}
+              onValueChange={v => setForm(prev => ({ ...prev, unitType: v }))}
+              disabled={updateLead.isPending}
+            >
+              <SelectTrigger className="text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(UNIT_TYPE_LABELS).map(([k, v]) => (
+                  <SelectItem key={k} value={k} className="text-sm">{v}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-sm font-medium">Budget Range</Label>
+            <Select
+              value={form.budgetRange}
+              onValueChange={v => setForm(prev => ({ ...prev, budgetRange: v }))}
+              disabled={updateLead.isPending}
+            >
+              <SelectTrigger className="text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(BUDGET_LABELS).map(([k, v]) => (
+                  <SelectItem key={k} value={k} className="text-sm">{v}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-sm font-medium">Purchase Timeline</Label>
+            <Select
+              value={form.timeframe}
+              onValueChange={v => setForm(prev => ({ ...prev, timeframe: v }))}
+              disabled={updateLead.isPending}
+            >
+              <SelectTrigger className="text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(TIMEFRAME_LABELS).map(([k, v]) => (
+                  <SelectItem key={k} value={k} className="text-sm">{v}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <DialogFooter className="pt-2">
+            <Button type="button" variant="outline" onClick={onClose} disabled={updateLead.isPending}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={updateLead.isPending}>
+              {updateLead.isPending ? (
+                <><Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> Saving…</>
+              ) : "Save Changes"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeleteConfirmModal({ leadName, open, onClose, onConfirm, isPending }: {
+  leadName: string;
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  isPending: boolean;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && !isPending && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="font-serif text-xl flex items-center gap-2 text-destructive">
+            <AlertTriangle className="w-5 h-5" />
+            Remove Prospect
+          </DialogTitle>
+          <DialogDescription className="pt-1">
+            This will permanently delete <span className="font-semibold text-foreground">{leadName}</span> and all associated data. If a unit was reserved for this lead, it will be returned to available inventory.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            Cancel
+          </Button>
+          <Button variant="destructive" onClick={onConfirm} disabled={isPending}>
+            {isPending ? (
+              <><Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> Removing…</>
+            ) : (
+              <><Trash2 className="w-4 h-4 mr-1.5" /> Remove Prospect</>
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function LeadDetail() {
   const [, params] = useRoute("/leads/:id");
   const id = Number(params?.id);
+  const [, navigate] = useLocation();
 
   const { data: lead, isLoading } = useGetLead(id, { query: { enabled: !!id, queryKey: getGetLeadQueryKey(id) } });
   const updateLead = useUpdateLead();
+  const deleteLead = useDeleteLead();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const [notes, setNotes] = useState("");
   const initRef = useRef(false);
   const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   useEffect(() => {
     if (lead && !initRef.current) {
@@ -271,6 +471,50 @@ export default function LeadDetail() {
           toast({ title: "Stage updated" });
           queryClient.setQueryData(getGetLeadQueryKey(id), updatedData);
           queryClient.invalidateQueries({ queryKey: getListLeadsQueryKey() });
+        },
+      }
+    );
+  }
+
+  function handleEditSave(data: { name: string; email: string; phone: string; nationality: string; budgetRange: string; unitType: string; timeframe: string }) {
+    updateLead.mutate(
+      {
+        id,
+        data: {
+          name: data.name,
+          email: data.email,
+          phone: data.phone,
+          nationality: data.nationality,
+          budgetRange: data.budgetRange as Lead["budgetRange"],
+          unitType: data.unitType as Lead["unitType"],
+          timeframe: data.timeframe as Lead["timeframe"],
+        },
+      },
+      {
+        onSuccess: (updatedData) => {
+          queryClient.setQueryData(getGetLeadQueryKey(id), updatedData);
+          queryClient.invalidateQueries({ queryKey: getListLeadsQueryKey() });
+          setEditModalOpen(false);
+          toast({ title: "Prospect updated successfully" });
+        },
+        onError: () => {
+          toast({ title: "Failed to update prospect", variant: "destructive" });
+        },
+      }
+    );
+  }
+
+  function handleDelete() {
+    deleteLead.mutate(
+      { id },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getListLeadsQueryKey() });
+          toast({ title: "Prospect removed" });
+          navigate("/dashboard");
+        },
+        onError: () => {
+          toast({ title: "Failed to remove prospect", variant: "destructive" });
         },
       }
     );
@@ -305,7 +549,8 @@ export default function LeadDetail() {
                 <span className="flex items-center gap-1.5 text-sm"><Globe className="w-4 h-4" /> {lead.nationality}</span>
               </div>
             </div>
-            <div className="flex items-center gap-3 flex-wrap">
+
+            <div className="flex items-center gap-2 flex-wrap">
               <Button
                 variant="outline"
                 size="sm"
@@ -313,7 +558,25 @@ export default function LeadDetail() {
                 className="gap-2"
               >
                 <MailPlus className="w-4 h-4" />
-                Draft Follow-Up Email
+                Draft Email
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEditModalOpen(true)}
+                className="gap-2"
+              >
+                <Pencil className="w-4 h-4" />
+                Edit
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setDeleteModalOpen(true)}
+                className="gap-2 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30 hover:border-destructive/50"
+              >
+                <Trash2 className="w-4 h-4" />
+                Remove
               </Button>
               <Select value={lead.stage ?? "new"} onValueChange={handleStageChange}>
                 <SelectTrigger className="w-40 text-sm">
@@ -405,6 +668,21 @@ export default function LeadDetail() {
         leadName={lead.name}
         open={emailModalOpen}
         onClose={() => setEmailModalOpen(false)}
+      />
+
+      <EditProspectModal
+        lead={lead}
+        open={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        onSave={handleEditSave}
+      />
+
+      <DeleteConfirmModal
+        leadName={lead.name}
+        open={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        onConfirm={handleDelete}
+        isPending={deleteLead.isPending}
       />
     </DashboardLayout>
   );

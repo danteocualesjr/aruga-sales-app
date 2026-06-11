@@ -5,9 +5,19 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { BudgetRange } from './budgetRange';
 import type { LeadStage } from './leadStage';
+import type { Timeframe } from './timeframe';
+import type { UnitType } from './unitType';
 
 export interface UpdateLeadInput {
+  name?: string;
+  email?: string;
+  phone?: string;
+  nationality?: string;
+  budgetRange?: BudgetRange;
+  unitType?: UnitType;
+  timeframe?: Timeframe;
   brokerNotes?: string | null;
   stage?: LeadStage;
 }
