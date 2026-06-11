@@ -47,7 +47,7 @@ async function scoreLeadWithAI(leadData: {
   unitType: string;
   timeframe: string;
 }): Promise<{ score: "hot" | "warm" | "cold"; aiSummary: string }> {
-  const prompt = `You are a senior sales broker at Aruga Resort and Residences by Rockwell Land in Mactan, Cebu, Philippines — a luxury beachfront residential development.
+  const prompt = `You are a senior sales broker at Aruga Resort and Residences by Rockwell in Mactan, Cebu, Philippines — a luxury beachfront residential development.
 
 Analyze this prospect and return a JSON object with:
 1. "score": one of "hot", "warm", or "cold" based on their likelihood to convert
@@ -325,7 +325,7 @@ router.post("/leads/:id/draft-email", async (req, res) => {
 
   const firstName = lead.name.split(" ")[0];
 
-  const prompt = `You are a luxury real estate sales expert writing on behalf of the Aruga Resort & Residences team by Rockwell Land in Mactan, Cebu, Philippines.
+  const prompt = `You are a luxury real estate sales expert writing on behalf of the Aruga Resort & Residences team by Rockwell in Mactan, Cebu, Philippines.
 
 Write a warm, professional, personalized follow-up email to this prospect. The tone should be exclusive, refined, and genuinely helpful — like a trusted advisor, not a pushy salesperson.
 
@@ -427,7 +427,7 @@ router.post("/leads/:id/proposal", async (req, res) => {
   if (!lead) { res.status(404).json({ error: "Lead not found" }); return; }
 
   const firstName = lead.name.split(" ")[0];
-  const prompt = `You are a luxury real estate consultant for Aruga Resort & Residences by Rockwell Land in Mactan, Cebu, Philippines.
+  const prompt = `You are a luxury real estate consultant for Aruga Resort & Residences by Rockwell in Mactan, Cebu, Philippines.
 
 Generate a personalized, elegantly written property proposal for the following prospect. It should feel like a bespoke concierge recommendation — warm, exclusive, and utterly compelling.
 

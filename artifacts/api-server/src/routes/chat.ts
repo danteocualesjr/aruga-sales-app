@@ -72,7 +72,7 @@ router.post("/chat", async (req, res) => {
     )
     .join("\n");
 
-  const systemPrompt = `You are an expert AI sales assistant for Aruga Resort & Residences by Rockwell Land — a luxury beachfront residential development in Mactan, Cebu, Philippines. You help real estate brokers manage their pipeline.
+  const systemPrompt = `You are an expert AI sales assistant for Aruga Resort & Residences by Rockwell — a luxury beachfront residential development in Mactan, Cebu, Philippines. You help real estate brokers manage their pipeline.
 
 You have access to live data:
 

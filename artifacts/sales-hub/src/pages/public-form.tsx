@@ -75,7 +75,7 @@ export default function PublicForm() {
           <div className="space-y-3">
             <div className="flex items-center gap-3 mb-6">
               <span className="block w-6 h-px bg-[#C9A84C]" />
-              <span className="text-[#C9A84C] text-xs tracking-[0.25em] uppercase font-medium">Rockwell Land</span>
+              <span className="text-[#C9A84C] text-xs tracking-[0.25em] uppercase font-medium">Rockwell</span>
             </div>
             <h1 className="font-serif text-[#C9A84C] text-5xl md:text-6xl font-semibold tracking-wide leading-none">Aruga</h1>
             <p className="text-white/60 text-base font-light tracking-wider">Resort &amp; Residences · Mactan, Cebu</p>
@@ -245,7 +245,7 @@ export default function PublicForm() {
               </div>
 
               <p className="text-white/25 text-xs text-center leading-relaxed">
-                By submitting, you agree to be contacted by Rockwell Land's sales team regarding Aruga Resort &amp; Residences.
+                By submitting, you agree to be contacted by Rockwell's sales team regarding Aruga Resort &amp; Residences.
               </p>
             </form>
           </Form>

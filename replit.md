@@ -1,6 +1,6 @@
 # Aruga Sales Hub
 
-A luxury property sales CRM prototype for Aruga Resort and Residences by Rockwell Land (Mactan, Cebu, Philippines). Serves two audiences: prospects filling in a public lead form, and brokers managing leads and unit inventory from an internal dashboard.
+A luxury property sales CRM prototype for Aruga Resort and Residences by Rockwell (Mactan, Cebu, Philippines). Serves two audiences: prospects filling in a public lead form, and brokers managing leads and unit inventory from an internal dashboard.
 
 ## Run & Operate
 
