@@ -1,0 +1,26 @@
+[
+  {
+    "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567801",
+    "position": 1,
+    "filepath": "src/pages/slides/Slide1Cover.tsx",
+    "title": "Cover",
+    "description": "Aruga Sales Hub — opening slide with brand wordmark and headline",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567802",
+    "position": 2,
+    "filepath": "src/pages/slides/Slide2Features.tsx",
+    "title": "Three tools in one place",
+    "description": "Lead Pipeline, Activity Timeline, and AI Tools — three-column feature overview",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567803",
+    "position": 3,
+    "filepath": "src/pages/slides/Slide3CTA.tsx",
+    "title": "Try it now",
+    "description": "Live app link and full feature recap",
+    "speakerNotes": ""
+  }
+]

@@ -1,0 +1,31 @@
+kind = "slides"
+previewPath = "/aruga-sales-deck/"
+title = "Aruga Sales Hub — Deck"
+version = "1.0.0"
+id = "artifacts/aruga-sales-deck"
+router = "path"
+
+[[integratedSkills]]
+name = "slides"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/aruga-sales-deck/" ]
+localPort = 23149
+
+[services.development]
+run = "pnpm --filter @workspace/aruga-sales-deck run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/aruga-sales-deck", "run", "build" ]
+publicDir = "artifacts/aruga-sales-deck/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23149"
+BASE_PATH = "/aruga-sales-deck/"
