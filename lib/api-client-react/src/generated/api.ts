@@ -20,15 +20,18 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  Activity,
   AnalyticsSummary,
   AssignUnitInput,
   ChatRequest,
   ChatResponse,
+  CreateActivityInput,
   CreateLeadInput,
   EmailDraft,
   ErrorResponse,
   HealthStatus,
   Lead,
+  LeadProposal,
   ListLeadsParams,
   Unit,
   UpdateLeadInput,
@@ -938,6 +941,226 @@ export const useDraftEmail = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getDraftEmailMutationOptions(options));
+    }
+
+export const getListActivitiesUrl = (id: number,) => {
+
+
+
+
+  return `/api/leads/${id}/activities`
+}
+
+/**
+ * @summary Get activity timeline for a lead
+ */
+export const listActivities = async (id: number, options?: RequestInit): Promise<Activity[]> => {
+
+  return customFetch<Activity[]>(getListActivitiesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListActivitiesQueryKey = (id: number,) => {
+    return [
+    `/api/leads/${id}/activities`
+    ] as const;
+    }
+
+
+export const getListActivitiesQueryOptions = <TData = Awaited<ReturnType<typeof listActivities>>, TError = ErrorType<ErrorResponse>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listActivities>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListActivitiesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listActivities>>> = ({ signal }) => listActivities(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listActivities>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListActivitiesQueryResult = NonNullable<Awaited<ReturnType<typeof listActivities>>>
+export type ListActivitiesQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get activity timeline for a lead
+ */
+
+export function useListActivities<TData = Awaited<ReturnType<typeof listActivities>>, TError = ErrorType<ErrorResponse>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listActivities>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListActivitiesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getLogActivityUrl = (id: number,) => {
+
+
+
+
+  return `/api/leads/${id}/activities`
+}
+
+/**
+ * @summary Log a touchpoint activity for a lead
+ */
+export const logActivity = async (id: number,
+    createActivityInput: CreateActivityInput, options?: RequestInit): Promise<Activity> => {
+
+  return customFetch<Activity>(getLogActivityUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createActivityInput,)
+  }
+);}
+
+
+
+
+export const getLogActivityMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logActivity>>, TError,{id: number;data: BodyType<CreateActivityInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof logActivity>>, TError,{id: number;data: BodyType<CreateActivityInput>}, TContext> => {
+
+const mutationKey = ['logActivity'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logActivity>>, {id: number;data: BodyType<CreateActivityInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  logActivity(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LogActivityMutationResult = NonNullable<Awaited<ReturnType<typeof logActivity>>>
+    export type LogActivityMutationBody = BodyType<CreateActivityInput>
+    export type LogActivityMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Log a touchpoint activity for a lead
+ */
+export const useLogActivity = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logActivity>>, TError,{id: number;data: BodyType<CreateActivityInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof logActivity>>,
+        TError,
+        {id: number;data: BodyType<CreateActivityInput>},
+        TContext
+      > => {
+      return useMutation(getLogActivityMutationOptions(options));
+    }
+
+export const getGenerateProposalUrl = (id: number,) => {
+
+
+
+
+  return `/api/leads/${id}/proposal`
+}
+
+/**
+ * AI generates a branded, richly formatted property proposal tailored to the lead's budget, unit preferences, nationality, and purchase timeline.
+ * @summary Generate a personalized property proposal for a lead
+ */
+export const generateProposal = async (id: number, options?: RequestInit): Promise<LeadProposal> => {
+
+  return customFetch<LeadProposal>(getGenerateProposalUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getGenerateProposalMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateProposal>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateProposal>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['generateProposal'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateProposal>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  generateProposal(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateProposalMutationResult = NonNullable<Awaited<ReturnType<typeof generateProposal>>>
+
+    export type GenerateProposalMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Generate a personalized property proposal for a lead
+ */
+export const useGenerateProposal = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateProposal>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof generateProposal>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getGenerateProposalMutationOptions(options));
     }
 
 export const getGetAnalyticsSummaryUrl = () => {

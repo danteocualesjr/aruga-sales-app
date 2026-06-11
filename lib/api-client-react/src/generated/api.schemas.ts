@@ -177,6 +177,34 @@ export interface EmailDraft {
   draft: string;
 }
 
+export type ActivityType = typeof ActivityType[keyof typeof ActivityType];
+
+
+export const ActivityType = {
+  call: 'call',
+  email: 'email',
+  site_visit: 'site_visit',
+  note: 'note',
+  stage_change: 'stage_change',
+} as const;
+
+export interface Activity {
+  id: number;
+  leadId: number;
+  type: ActivityType;
+  content: string;
+  createdAt: string;
+}
+
+export interface CreateActivityInput {
+  type: ActivityType;
+  content: string;
+}
+
+export interface LeadProposal {
+  proposal: string;
+}
+
 export interface ErrorResponse {
   error: string;
 }

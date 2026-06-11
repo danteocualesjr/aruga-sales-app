@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './activity';
+export * from './activityType';
 export * from './analyticsSummary';
 export * from './analyticsSummaryLeadsByScoreItem';
 export * from './analyticsSummaryLeadsByStageItem';
@@ -16,11 +18,13 @@ export * from './chatMessage';
 export * from './chatMessageRole';
 export * from './chatRequest';
 export * from './chatResponse';
+export * from './createActivityInput';
 export * from './createLeadInput';
 export * from './emailDraft';
 export * from './errorResponse';
 export * from './healthStatus';
 export * from './lead';
+export * from './leadProposal';
 export * from './leadScore';
 export * from './leadStage';
 export * from './listLeadsParams';

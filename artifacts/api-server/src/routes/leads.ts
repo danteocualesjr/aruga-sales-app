@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { leadsTable, unitsTable } from "@workspace/db";
+import { leadsTable, unitsTable, activitiesTable } from "@workspace/db";
 import { eq, desc, asc } from "drizzle-orm";
+import { z } from "zod";
 import {
   ListLeadsQueryParams,
   CreateLeadBody,
@@ -179,7 +180,14 @@ router.patch("/leads/:id", async (req, res) => {
   if (body.data.unitType !== undefined) updateData.unitType = body.data.unitType;
   if (body.data.timeframe !== undefined) updateData.timeframe = body.data.timeframe;
   if ("brokerNotes" in body.data) updateData.brokerNotes = body.data.brokerNotes ?? null;
-  if (body.data.stage !== undefined) updateData.stage = body.data.stage;
+  const stageChanging = body.data.stage !== undefined;
+  if (stageChanging) updateData.stage = body.data.stage;
+
+  const [existing] = await db.select().from(leadsTable).where(eq(leadsTable.id, params.data.id)).limit(1);
+  if (!existing) {
+    res.status(404).json({ error: "Lead not found" });
+    return;
+  }
 
   const [updated] = await db
     .update(leadsTable)
@@ -190,6 +198,18 @@ router.patch("/leads/:id", async (req, res) => {
   if (!updated) {
     res.status(404).json({ error: "Lead not found" });
     return;
+  }
+
+  if (stageChanging && body.data.stage && existing.stage !== body.data.stage) {
+    const stageLabel: Record<string, string> = {
+      new: "New", contacted: "Contacted", site_visit: "Site Visit",
+      offer: "Offer Made", won: "Won", lost: "Lost",
+    };
+    await db.insert(activitiesTable).values({
+      leadId: params.data.id,
+      type: "stage_change",
+      content: `Stage moved from ${stageLabel[existing.stage ?? "new"] ?? existing.stage} → ${stageLabel[body.data.stage] ?? body.data.stage}`,
+    });
   }
 
   res.json(updated);
@@ -342,6 +362,107 @@ Return ONLY the email text (subject line + body). No commentary.`;
     res.json({ draft });
   } catch (err) {
     console.error("Draft email AI error:", err);
+    res.status(500).json({ error: "AI service unavailable" });
+  }
+});
+
+const CreateActivityBody = z.object({
+  type: z.enum(["call", "email", "site_visit", "note", "stage_change"]),
+  content: z.string().min(1),
+});
+
+router.get("/leads/:id/activities", async (req, res) => {
+  const id = Number(req.params.id);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid ID" }); return; }
+
+  const [lead] = await db.select().from(leadsTable).where(eq(leadsTable.id, id)).limit(1);
+  if (!lead) { res.status(404).json({ error: "Lead not found" }); return; }
+
+  const activities = await db
+    .select()
+    .from(activitiesTable)
+    .where(eq(activitiesTable.leadId, id))
+    .orderBy(desc(activitiesTable.createdAt));
+
+  res.json(activities);
+});
+
+router.post("/leads/:id/activities", async (req, res) => {
+  const id = Number(req.params.id);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid ID" }); return; }
+
+  const body = CreateActivityBody.safeParse(req.body);
+  if (!body.success) { res.status(400).json({ error: "Invalid request" }); return; }
+
+  const [lead] = await db.select().from(leadsTable).where(eq(leadsTable.id, id)).limit(1);
+  if (!lead) { res.status(404).json({ error: "Lead not found" }); return; }
+
+  const [activity] = await db
+    .insert(activitiesTable)
+    .values({ leadId: id, type: body.data.type, content: body.data.content })
+    .returning();
+
+  res.status(201).json(activity);
+});
+
+const proposalBudgetLabels: Record<string, string> = {
+  under_10m: "under ₱10M", "10m_20m": "₱10M–₱20M",
+  "20m_40m": "₱20M–₱40M", "40m_plus": "over ₱40M",
+};
+const proposalUnitLabels: Record<string, string> = {
+  studio: "Studio", "1br": "1-Bedroom", "2br": "2-Bedroom",
+  "3br": "3-Bedroom", villa: "Villa",
+};
+const proposalTimeframeLabels: Record<string, string> = {
+  within_3_months: "within 3 months", "3_to_6_months": "3–6 months",
+  "6_to_12_months": "6–12 months", over_1_year: "over a year",
+  just_looking: "just exploring",
+};
+
+router.post("/leads/:id/proposal", async (req, res) => {
+  const id = Number(req.params.id);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid ID" }); return; }
+
+  const [lead] = await db.select().from(leadsTable).where(eq(leadsTable.id, id)).limit(1);
+  if (!lead) { res.status(404).json({ error: "Lead not found" }); return; }
+
+  const firstName = lead.name.split(" ")[0];
+  const prompt = `You are a luxury real estate consultant for Aruga Resort & Residences by Rockwell Land in Mactan, Cebu, Philippines.
+
+Generate a personalized, elegantly written property proposal for the following prospect. It should feel like a bespoke concierge recommendation — warm, exclusive, and utterly compelling.
+
+Prospect:
+- Name: ${lead.name} (address as "${firstName}")
+- Nationality: ${lead.nationality}
+- Unit interest: ${proposalUnitLabels[lead.unitType] ?? lead.unitType}
+- Budget: ${proposalBudgetLabels[lead.budgetRange] ?? lead.budgetRange}
+- Purchase timeline: ${proposalTimeframeLabels[lead.timeframe] ?? lead.timeframe}
+- Pipeline stage: ${lead.stage ?? "new"}
+- AI summary: ${lead.aiSummary ?? "N/A"}
+${lead.brokerNotes ? `- Broker notes: ${lead.brokerNotes}` : ""}
+
+Proposal structure (use these exact section headers):
+1. **A Personal Introduction** — 2–3 sentences welcoming them by first name and acknowledging what they're looking for
+2. **Why Aruga** — 3–4 sentences on why Aruga by Rockwell is the right choice (beachfront Mactan, Rockwell craftsmanship, resort living, investment value)
+3. **Our Recommendation for You** — tailored unit recommendation based on their profile; mention 1–2 specific unit types and why they fit
+4. **Investment Perspective** — brief note on the value of owning in Mactan, appreciation potential, and lifestyle yield
+5. **Your Next Step** — a clear, specific call-to-action appropriate to their stage
+
+Tone: refined, personal, never pushy. Use "we" and "our" to reflect the Aruga team.
+Length: 300–400 words. Use the section headers exactly as shown above.
+
+Return ONLY the proposal text. No preamble or meta-commentary.`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-5-mini",
+      max_completion_tokens: 800,
+      messages: [{ role: "user", content: prompt }],
+    });
+    const proposal = response.choices[0]?.message?.content ?? "Unable to generate proposal.";
+    res.json({ proposal });
+  } catch (err) {
+    console.error("Proposal AI error:", err);
     res.status(500).json({ error: "AI service unavailable" });
   }
 });

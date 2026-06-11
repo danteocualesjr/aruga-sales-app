@@ -310,6 +310,88 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /leads/{id}/activities:
+    get:
+      operationId: listActivities
+      tags: [leads]
+      summary: Get activity timeline for a lead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Activity timeline
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Activity"
+        "404":
+          description: Lead not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: logActivity
+      tags: [leads]
+      summary: Log a touchpoint activity for a lead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateActivityInput"
+      responses:
+        "201":
+          description: Activity logged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+        "404":
+          description: Lead not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /leads/{id}/proposal:
+    post:
+      operationId: generateProposal
+      tags: [leads]
+      summary: Generate a personalized property proposal for a lead
+      description: AI generates a branded, richly formatted property proposal tailored to the lead's budget, unit preferences, nationality, and purchase timeline.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Generated proposal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadProposal"
+        "404":
+          description: Lead not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /analytics/summary:
     get:
       operationId: getAnalyticsSummary
@@ -590,6 +672,50 @@ components:
           type: string
       required:
         - draft
+
+    ActivityType:
+      type: string
+      enum: [call, email, site_visit, note, stage_change]
+
+    Activity:
+      type: object
+      properties:
+        id:
+          type: integer
+        leadId:
+          type: integer
+        type:
+          $ref: "#/components/schemas/ActivityType"
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - leadId
+        - type
+        - content
+        - createdAt
+
+    CreateActivityInput:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/ActivityType"
+        content:
+          type: string
+      required:
+        - type
+        - content
+
+    LeadProposal:
+      type: object
+      properties:
+        proposal:
+          type: string
+      required:
+        - proposal
 
     ErrorResponse:
       type: object

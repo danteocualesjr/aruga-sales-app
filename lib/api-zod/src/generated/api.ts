@@ -259,6 +259,49 @@ export const DraftEmailResponse = zod.object({
 
 
 /**
+ * @summary Get activity timeline for a lead
+ */
+export const ListActivitiesParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ListActivitiesResponseItem = zod.object({
+  "id": zod.number(),
+  "leadId": zod.number(),
+  "type": zod.enum(['call', 'email', 'site_visit', 'note', 'stage_change']),
+  "content": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+export const ListActivitiesResponse = zod.array(ListActivitiesResponseItem)
+
+
+/**
+ * @summary Log a touchpoint activity for a lead
+ */
+export const LogActivityParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const LogActivityBody = zod.object({
+  "type": zod.enum(['call', 'email', 'site_visit', 'note', 'stage_change']),
+  "content": zod.string()
+})
+
+
+/**
+ * AI generates a branded, richly formatted property proposal tailored to the lead's budget, unit preferences, nationality, and purchase timeline.
+ * @summary Generate a personalized property proposal for a lead
+ */
+export const GenerateProposalParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GenerateProposalResponse = zod.object({
+  "proposal": zod.string()
+})
+
+
+/**
  * Returns aggregated counts for leads by score, leads by stage, and units by status.
  * @summary Get pipeline analytics summary
  */
