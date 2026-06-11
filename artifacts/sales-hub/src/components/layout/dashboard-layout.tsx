@@ -51,12 +51,20 @@ const QUICK_QUESTIONS = [
   "Which leads are furthest along?",
 ];
 
-function ChatPanel({ onClose }: { onClose: () => void }) {
-  const [history, setHistory] = useState<ChatMessage[]>([]);
+function ChatPanel({
+  history,
+  onHistory,
+  sessionId,
+  onClose,
+}: {
+  history: ChatMessage[];
+  onHistory: (updater: (prev: ChatMessage[]) => ChatMessage[]) => void;
+  sessionId: string;
+  onClose: () => void;
+}) {
   const [input, setInput] = useState("");
   const sendMessage = useSendChatMessage();
   const bottomRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -67,17 +75,16 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
     if (!msg || sendMessage.isPending) return;
     setInput("");
 
-    const newHistory: ChatMessage[] = [...history, { role: "user", content: msg }];
-    setHistory(newHistory);
+    onHistory(prev => [...prev, { role: "user", content: msg }]);
 
     sendMessage.mutate(
-      { data: { message: msg, history: history.map(m => ({ role: m.role, content: m.content })) } },
+      { data: { message: msg, sessionId } },
       {
         onSuccess: (res) => {
-          setHistory(prev => [...prev, { role: "assistant", content: res.reply }]);
+          onHistory(prev => [...prev, { role: "assistant", content: res.reply }]);
         },
         onError: () => {
-          setHistory(prev => [
+          onHistory(prev => [
             ...prev,
             { role: "assistant", content: "Sorry, I couldn't connect to the AI. Please try again." },
           ]);
@@ -165,7 +172,6 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
       <div className="p-4 border-t border-border">
         <div className="flex gap-2 items-end">
           <Textarea
-            ref={inputRef}
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -182,7 +188,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
             <Send className="w-4 h-4" />
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground mt-2 text-center">Press Enter to send · Shift+Enter for newline</p>
+        <p className="text-xs text-muted-foreground mt-2 text-center">Enter to send · Shift+Enter for newline</p>
       </div>
     </div>
   );
@@ -191,6 +197,8 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [chatOpen, setChatOpen] = useState(false);
+  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
+  const sessionIdRef = useRef<string>(crypto.randomUUID());
 
   const navItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Leads" },
@@ -241,7 +249,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       {chatOpen && (
         <>
           <div className="fixed inset-0 bg-black/20 z-40" onClick={() => setChatOpen(false)} />
-          <ChatPanel onClose={() => setChatOpen(false)} />
+          <ChatPanel
+            history={chatHistory}
+            onHistory={setChatHistory}
+            sessionId={sessionIdRef.current}
+            onClose={() => setChatOpen(false)}
+          />
         </>
       )}
 

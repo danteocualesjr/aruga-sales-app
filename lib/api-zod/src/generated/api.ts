@@ -221,10 +221,7 @@ export const UpdateUnitResponse = zod.object({
  */
 export const SendChatMessageBody = zod.object({
   "message": zod.string(),
-  "history": zod.array(zod.object({
-  "role": zod.enum(['user', 'assistant']),
-  "content": zod.string()
-})).optional()
+  "sessionId": zod.string().describe('Client-generated UUID that identifies the current browser session. Used to persist conversation history server-side. Resets on page refresh.')
 })
 
 export const SendChatMessageResponse = zod.object({

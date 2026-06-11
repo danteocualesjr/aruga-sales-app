@@ -533,12 +533,12 @@ components:
       properties:
         message:
           type: string
-        history:
-          type: array
-          items:
-            $ref: "#/components/schemas/ChatMessage"
+        sessionId:
+          type: string
+          description: Client-generated UUID that identifies the current browser session. Used to persist conversation history server-side. Resets on page refresh.
       required:
         - message
+        - sessionId
 
     ChatResponse:
       type: object

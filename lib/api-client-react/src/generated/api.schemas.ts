@@ -158,7 +158,8 @@ export interface ChatMessage {
 
 export interface ChatRequest {
   message: string;
-  history?: ChatMessage[];
+  /** Client-generated UUID that identifies the current browser session. Used to persist conversation history server-side. Resets on page refresh. */
+  sessionId: string;
 }
 
 export interface ChatResponse {

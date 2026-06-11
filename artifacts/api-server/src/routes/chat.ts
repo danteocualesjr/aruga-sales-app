@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { leadsTable, unitsTable } from "@workspace/db";
+import { leadsTable, unitsTable, conversations, messages } from "@workspace/db";
+import { eq, asc } from "drizzle-orm";
 import { openai } from "@workspace/integrations-openai-ai-server";
 
 const router = Router();
@@ -38,13 +39,17 @@ const STAGE_LABELS: Record<string, string> = {
 };
 
 router.post("/chat", async (req, res) => {
-  const { message, history } = req.body as {
+  const { message, sessionId } = req.body as {
     message: string;
-    history?: Array<{ role: "user" | "assistant"; content: string }>;
+    sessionId: string;
   };
 
   if (!message || typeof message !== "string") {
     res.status(400).json({ error: "message is required" });
+    return;
+  }
+  if (!sessionId || typeof sessionId !== "string") {
+    res.status(400).json({ error: "sessionId is required" });
     return;
   }
 
@@ -79,9 +84,42 @@ ${unitsSummary || "No units."}
 
 Answer broker questions concisely and specifically. Reference leads and units by name. Recommend next actions when relevant. Use bullet points for lists. Be brief and actionable — brokers are busy professionals.`;
 
-  const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+  let conversationId: number;
+
+  const existingConversation = await db
+    .select()
+    .from(conversations)
+    .where(eq(conversations.title, sessionId))
+    .limit(1);
+
+  if (existingConversation.length > 0) {
+    conversationId = existingConversation[0].id;
+  } else {
+    const [newConversation] = await db
+      .insert(conversations)
+      .values({ title: sessionId })
+      .returning();
+    conversationId = newConversation.id;
+  }
+
+  const dbMessages = await db
+    .select()
+    .from(messages)
+    .where(eq(messages.conversationId, conversationId))
+    .orderBy(asc(messages.createdAt));
+
+  await db.insert(messages).values({
+    conversationId,
+    role: "user",
+    content: message,
+  });
+
+  const aiMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
     { role: "system", content: systemPrompt },
-    ...(history ?? []).map((m) => ({ role: m.role, content: m.content })),
+    ...dbMessages.map((m) => ({
+      role: m.role as "user" | "assistant",
+      content: m.content,
+    })),
     { role: "user", content: message },
   ];
 
@@ -89,10 +127,17 @@ Answer broker questions concisely and specifically. Reference leads and units by
     const response = await openai.chat.completions.create({
       model: "gpt-5-mini",
       max_completion_tokens: 1024,
-      messages,
+      messages: aiMessages,
     });
 
     const reply = response.choices[0]?.message?.content ?? "I couldn't generate a response. Please try again.";
+
+    await db.insert(messages).values({
+      conversationId,
+      role: "assistant",
+      content: reply,
+    });
+
     res.json({ reply });
   } catch (err) {
     console.error("Chat AI error:", err);
