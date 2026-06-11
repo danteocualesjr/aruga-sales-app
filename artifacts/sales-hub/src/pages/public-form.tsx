@@ -39,24 +39,26 @@ export default function PublicForm() {
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     createLead.mutate({ data: values }, {
-      onSuccess: () => {
-        setSubmitted(true);
-      }
+      onSuccess: () => setSubmitted(true),
     });
   }
 
   if (submitted) {
     return (
-      <div className="min-h-[100dvh] flex items-center justify-center bg-card text-card-foreground p-6">
+      <div className="min-h-[100dvh] flex items-center justify-center bg-[#0e0c09] text-white p-6">
         <div className="max-w-md w-full text-center space-y-6">
-          <div className="w-16 h-16 bg-primary/20 text-primary rounded-full flex items-center justify-center mx-auto mb-6">
-            <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+          <div className="w-16 h-16 border border-[#C9A84C]/40 rounded-full flex items-center justify-center mx-auto">
+            <svg className="w-7 h-7 text-[#C9A84C]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h1 className="font-serif text-4xl font-semibold tracking-tight text-foreground">Thank You</h1>
-          <p className="text-muted-foreground leading-relaxed">
-            Your interest in Aruga Resort and Residences has been received. A dedicated sales associate will contact you shortly.
+          <div className="space-y-1">
+            <p className="text-[#C9A84C] text-xs tracking-[0.25em] uppercase font-medium">Inquiry Received</p>
+            <h1 className="font-serif text-4xl font-semibold tracking-tight text-white mt-3">Thank You</h1>
+          </div>
+          <p className="text-white/50 leading-relaxed text-sm">
+            Your interest in Aruga Resort and Residences has been received.<br />
+            A dedicated sales associate will be in touch shortly.
           </p>
         </div>
       </div>
@@ -64,58 +66,81 @@ export default function PublicForm() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-background flex flex-col md:flex-row">
-      <div className="w-full md:w-1/2 bg-card p-8 md:p-16 flex flex-col justify-center border-r border-border">
-        <div className="max-w-md w-full mx-auto space-y-12">
-          <div>
-            <h1 className="font-serif text-primary text-4xl md:text-5xl font-semibold tracking-wide mb-4">Aruga</h1>
-            <h2 className="text-xl text-foreground font-light mb-2">Resort and Residences</h2>
-            <p className="text-muted-foreground leading-relaxed">
-              Experience the pinnacle of beachfront luxury in Mactan, Cebu. Register your interest to receive exclusive details.
+    <div className="min-h-[100dvh] flex flex-col md:flex-row">
+      {/* Left — form panel */}
+      <div className="w-full md:w-[52%] bg-[#0e0c09] flex flex-col justify-center px-8 py-14 md:px-16 md:py-20">
+        <div className="max-w-[440px] w-full mx-auto space-y-10">
+
+          {/* Brand */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-3 mb-6">
+              <span className="block w-6 h-px bg-[#C9A84C]" />
+              <span className="text-[#C9A84C] text-xs tracking-[0.25em] uppercase font-medium">Rockwell Land</span>
+            </div>
+            <h1 className="font-serif text-[#C9A84C] text-5xl md:text-6xl font-semibold tracking-wide leading-none">Aruga</h1>
+            <p className="text-white/60 text-base font-light tracking-wider">Resort &amp; Residences · Mactan, Cebu</p>
+            <p className="text-white/40 text-sm leading-relaxed pt-1">
+              Experience beachfront luxury at its finest. Register your interest to receive exclusive details and priority access.
             </p>
           </div>
 
+          {/* Divider */}
+          <div className="w-full h-px bg-white/10" />
+
+          {/* Form */}
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
               <FormField
                 control={form.control}
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Full Name</FormLabel>
+                    <FormLabel className="text-white/50 text-xs tracking-[0.15em] uppercase">Full Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Juan Dela Cruz" {...field} className="bg-transparent" />
+                      <Input
+                        placeholder="Juan Dela Cruz"
+                        {...field}
+                        className="bg-white/5 border-white/10 text-white placeholder:text-white/20 focus:border-[#C9A84C]/60 focus:bg-white/8 rounded-none h-11 transition-colors"
+                      />
                     </FormControl>
-                    <FormMessage />
+                    <FormMessage className="text-red-400 text-xs" />
                   </FormItem>
                 )}
               />
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+              <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email Address</FormLabel>
+                      <FormLabel className="text-white/50 text-xs tracking-[0.15em] uppercase">Email</FormLabel>
                       <FormControl>
-                        <Input type="email" placeholder="juan@example.com" {...field} className="bg-transparent" />
+                        <Input
+                          type="email"
+                          placeholder="juan@example.com"
+                          {...field}
+                          className="bg-white/5 border-white/10 text-white placeholder:text-white/20 focus:border-[#C9A84C]/60 rounded-none h-11 transition-colors"
+                        />
                       </FormControl>
-                      <FormMessage />
+                      <FormMessage className="text-red-400 text-xs" />
                     </FormItem>
                   )}
                 />
-                
                 <FormField
                   control={form.control}
                   name="phone"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Phone Number</FormLabel>
+                      <FormLabel className="text-white/50 text-xs tracking-[0.15em] uppercase">Phone</FormLabel>
                       <FormControl>
-                        <Input placeholder="+63 900 000 0000" {...field} className="bg-transparent" />
+                        <Input
+                          placeholder="+63 900 000 0000"
+                          {...field}
+                          className="bg-white/5 border-white/10 text-white placeholder:text-white/20 focus:border-[#C9A84C]/60 rounded-none h-11 transition-colors"
+                        />
                       </FormControl>
-                      <FormMessage />
+                      <FormMessage className="text-red-400 text-xs" />
                     </FormItem>
                   )}
                 />
@@ -126,11 +151,15 @@ export default function PublicForm() {
                 name="nationality"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nationality</FormLabel>
+                    <FormLabel className="text-white/50 text-xs tracking-[0.15em] uppercase">Nationality</FormLabel>
                     <FormControl>
-                      <Input placeholder="Filipino" {...field} className="bg-transparent" />
+                      <Input
+                        placeholder="e.g. Filipino, Singaporean, British"
+                        {...field}
+                        className="bg-white/5 border-white/10 text-white placeholder:text-white/20 focus:border-[#C9A84C]/60 rounded-none h-11 transition-colors"
+                      />
                     </FormControl>
-                    <FormMessage />
+                    <FormMessage className="text-red-400 text-xs" />
                   </FormItem>
                 )}
               />
@@ -140,81 +169,103 @@ export default function PublicForm() {
                 name="unitType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Unit of Interest</FormLabel>
+                    <FormLabel className="text-white/50 text-xs tracking-[0.15em] uppercase">Unit of Interest</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <SelectTrigger className="bg-transparent">
+                        <SelectTrigger className="bg-white/5 border-white/10 text-white rounded-none h-11 focus:border-[#C9A84C]/60 transition-colors [&>span]:text-white/40 data-[placeholder]:text-white/40">
                           <SelectValue placeholder="Select unit type" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className="bg-[#1a1612] border-white/10 text-white">
                         {Object.entries(UNIT_TYPE_LABELS).map(([val, label]) => (
-                          <SelectItem key={val} value={val}>{label}</SelectItem>
+                          <SelectItem key={val} value={val} className="focus:bg-white/10 focus:text-white">{label}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
-                    <FormMessage />
+                    <FormMessage className="text-red-400 text-xs" />
                   </FormItem>
                 )}
               />
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="budgetRange"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Budget Range</FormLabel>
+                      <FormLabel className="text-white/50 text-xs tracking-[0.15em] uppercase">Budget</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
-                          <SelectTrigger className="bg-transparent">
+                          <SelectTrigger className="bg-white/5 border-white/10 text-white rounded-none h-11 focus:border-[#C9A84C]/60 transition-colors">
                             <SelectValue placeholder="Select budget" />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
+                        <SelectContent className="bg-[#1a1612] border-white/10 text-white">
                           {Object.entries(BUDGET_LABELS).map(([val, label]) => (
-                            <SelectItem key={val} value={val}>{label}</SelectItem>
+                            <SelectItem key={val} value={val} className="focus:bg-white/10 focus:text-white">{label}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      <FormMessage />
+                      <FormMessage className="text-red-400 text-xs" />
                     </FormItem>
                   )}
                 />
-
                 <FormField
                   control={form.control}
                   name="timeframe"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Purchase Timeline</FormLabel>
+                      <FormLabel className="text-white/50 text-xs tracking-[0.15em] uppercase">Timeline</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
-                          <SelectTrigger className="bg-transparent">
+                          <SelectTrigger className="bg-white/5 border-white/10 text-white rounded-none h-11 focus:border-[#C9A84C]/60 transition-colors">
                             <SelectValue placeholder="Select timeline" />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
+                        <SelectContent className="bg-[#1a1612] border-white/10 text-white">
                           {Object.entries(TIMEFRAME_LABELS).map(([val, label]) => (
-                            <SelectItem key={val} value={val}>{label}</SelectItem>
+                            <SelectItem key={val} value={val} className="focus:bg-white/10 focus:text-white">{label}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      <FormMessage />
+                      <FormMessage className="text-red-400 text-xs" />
                     </FormItem>
                   )}
                 />
               </div>
 
-              <Button type="submit" className="w-full h-12 text-lg font-serif tracking-wide" disabled={createLead.isPending}>
-                {createLead.isPending ? "Submitting..." : "Submit Inquiry"}
-              </Button>
+              <div className="pt-2">
+                <Button
+                  type="submit"
+                  disabled={createLead.isPending}
+                  className="w-full h-12 bg-[#C9A84C] hover:bg-[#b8963e] text-[#0e0c09] font-medium text-sm tracking-[0.2em] uppercase rounded-none transition-colors"
+                >
+                  {createLead.isPending ? "Submitting…" : "Register Interest"}
+                </Button>
+              </div>
+
+              <p className="text-white/25 text-xs text-center leading-relaxed">
+                By submitting, you agree to be contacted by Rockwell Land's sales team regarding Aruga Resort &amp; Residences.
+              </p>
             </form>
           </Form>
         </div>
       </div>
-      <div className="hidden md:block md:w-1/2 bg-muted relative overflow-hidden bg-[url('https://images.unsplash.com/photo-1540541338287-41700207dee6?q=80&w=2000&auto=format&fit=crop')] bg-cover bg-center">
-        <div className="absolute inset-0 bg-background/20 backdrop-blur-[2px]"></div>
+
+      {/* Right — image panel */}
+      <div
+        className="hidden md:block md:w-[48%] relative"
+        style={{
+          backgroundImage: "url('https://images.unsplash.com/photo-1540541338287-41700207dee6?q=95&w=2400&auto=format&fit=crop')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      >
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0e0c09]/60 via-transparent to-transparent" />
+        <div className="absolute bottom-10 left-10 right-10">
+          <p className="text-white/70 text-xs tracking-[0.2em] uppercase mb-2">Mactan, Cebu · Philippines</p>
+          <p className="text-white font-serif text-2xl leading-snug">Where the sea meets<br />elevated living.</p>
+        </div>
       </div>
     </div>
   );
