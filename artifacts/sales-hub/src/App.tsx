@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import Pipeline from "@/pages/pipeline";
 import LeadDetail from "@/pages/lead-detail";
 import UnitsBoard from "@/pages/units-board";
+import Overview from "@/pages/overview";
 
 const queryClient = new QueryClient();
 
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/dashboard/pipeline" component={Pipeline} />
       <Route path="/dashboard/units" component={UnitsBoard} />
       <Route path="/leads/:id" component={LeadDetail} />
+      <Route path="/overview" component={Overview} />
       <Route component={NotFound} />
     </Switch>
   );
