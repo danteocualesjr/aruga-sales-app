@@ -5,17 +5,19 @@ import {
   useAssignUnit,
   useUnassignUnit,
   useListUnits,
+  useDraftEmail,
   getGetLeadQueryKey,
   getListLeadsQueryKey,
 } from "@workspace/api-client-react";
 import { useRoute, Link } from "wouter";
-import { ArrowLeft, Mail, Phone, Globe, Calendar, Banknote, Building, Loader2, Link2, Link2Off } from "lucide-react";
+import { ArrowLeft, Mail, Phone, Globe, Calendar, Banknote, Building, Loader2, Link2, Link2Off, MailPlus, Copy, Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { BUDGET_LABELS, TIMEFRAME_LABELS, UNIT_TYPE_LABELS, STAGE_LABELS, STAGE_ORDER } from "@/lib/constants";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useState, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -142,6 +144,93 @@ function LinkedUnitSection({ leadId, unitId }: { leadId: number; unitId: number 
   );
 }
 
+function DraftEmailModal({ leadId, leadName, open, onClose }: {
+  leadId: number;
+  leadName: string;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const draftEmail = useDraftEmail();
+  const [draft, setDraft] = useState("");
+  const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (open && !draft) {
+      draftEmail.mutate(
+        { id: leadId },
+        {
+          onSuccess: (res) => setDraft(res.draft),
+          onError: () => {
+            toast({ title: "Failed to draft email", description: "AI service unavailable.", variant: "destructive" });
+            onClose();
+          },
+        }
+      );
+    }
+  }, [open]);
+
+  function handleCopy() {
+    navigator.clipboard.writeText(draft).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      toast({ title: "Copied to clipboard" });
+    });
+  }
+
+  function handleClose() {
+    setDraft("");
+    onClose();
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="font-serif text-xl flex items-center gap-2">
+            <MailPlus className="w-5 h-5 text-primary" />
+            Draft Follow-Up Email
+          </DialogTitle>
+          <DialogDescription>
+            AI-generated email for {leadName}. Review and edit before copying to your email client.
+          </DialogDescription>
+        </DialogHeader>
+
+        {draftEmail.isPending ? (
+          <div className="flex flex-col items-center justify-center py-12 gap-3">
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground">Crafting a personalized email…</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <Textarea
+              value={draft}
+              onChange={e => setDraft(e.target.value)}
+              className="min-h-[280px] font-mono text-sm resize-none"
+              placeholder="Generating draft…"
+            />
+            <div className="flex justify-between items-center">
+              <p className="text-xs text-muted-foreground">Edit the draft above before copying</p>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={handleClose}>
+                  Discard
+                </Button>
+                <Button size="sm" onClick={handleCopy} disabled={!draft}>
+                  {copied ? (
+                    <><Check className="w-4 h-4 mr-1.5" /> Copied!</>
+                  ) : (
+                    <><Copy className="w-4 h-4 mr-1.5" /> Copy to Clipboard</>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function LeadDetail() {
   const [, params] = useRoute("/leads/:id");
   const id = Number(params?.id);
@@ -153,6 +242,7 @@ export default function LeadDetail() {
 
   const [notes, setNotes] = useState("");
   const initRef = useRef(false);
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
 
   useEffect(() => {
     if (lead && !initRef.current) {
@@ -215,7 +305,16 @@ export default function LeadDetail() {
                 <span className="flex items-center gap-1.5 text-sm"><Globe className="w-4 h-4" /> {lead.nationality}</span>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEmailModalOpen(true)}
+                className="gap-2"
+              >
+                <MailPlus className="w-4 h-4" />
+                Draft Follow-Up Email
+              </Button>
               <Select value={lead.stage ?? "new"} onValueChange={handleStageChange}>
                 <SelectTrigger className="w-40 text-sm">
                   <SelectValue />
@@ -300,6 +399,13 @@ export default function LeadDetail() {
           </div>
         </div>
       </div>
+
+      <DraftEmailModal
+        leadId={id}
+        leadName={lead.name}
+        open={emailModalOpen}
+        onClose={() => setEmailModalOpen(false)}
+      />
     </DashboardLayout>
   );
 }

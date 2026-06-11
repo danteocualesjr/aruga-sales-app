@@ -251,6 +251,67 @@ router.post("/leads/:id/assign-unit", async (req, res) => {
   res.json(updatedLead);
 });
 
+router.post("/leads/:id/draft-email", async (req, res) => {
+  const id = Number(req.params.id);
+  if (isNaN(id)) {
+    res.status(400).json({ error: "Invalid ID" });
+    return;
+  }
+
+  const [lead] = await db
+    .select()
+    .from(leadsTable)
+    .where(eq(leadsTable.id, id))
+    .limit(1);
+
+  if (!lead) {
+    res.status(404).json({ error: "Lead not found" });
+    return;
+  }
+
+  const firstName = lead.name.split(" ")[0];
+
+  const prompt = `You are a luxury real estate sales expert writing on behalf of the Aruga Resort & Residences team by Rockwell Land in Mactan, Cebu, Philippines.
+
+Write a warm, professional, personalized follow-up email to this prospect. The tone should be exclusive, refined, and genuinely helpful — like a trusted advisor, not a pushy salesperson.
+
+Prospect details:
+- Name: ${lead.name} (address as "${firstName}")
+- Nationality: ${lead.nationality}
+- Unit interest: ${unitLabels[lead.unitType] ?? lead.unitType}
+- Budget: ${budgetLabels[lead.budgetRange] ?? lead.budgetRange}
+- Timeline: ${timeframeLabels[lead.timeframe] ?? lead.timeframe}
+- Pipeline stage: ${lead.stage ?? "new"}
+- AI summary: ${lead.aiSummary ?? "N/A"}
+${lead.brokerNotes ? `- Broker notes: ${lead.brokerNotes}` : ""}
+
+Email guidelines:
+- Subject line first, then a blank line, then the body
+- Open by addressing them by first name warmly
+- Reference their specific unit interest and Aruga by name
+- Mention one or two compelling highlights of Aruga (beachfront location, Rockwell quality, resort-style amenities)
+- Propose a clear next step appropriate to their stage (e.g., site visit, presentation, offer discussion)
+- Close warmly and professionally
+- Sign off as "The Aruga Sales Team"
+- Keep it to 150–200 words, no fluff
+
+Return ONLY the email text (subject line + body). No commentary.`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-5-mini",
+      max_completion_tokens: 512,
+      messages: [{ role: "user", content: prompt }],
+    });
+
+    const draft = response.choices[0]?.message?.content ?? "Unable to generate email draft.";
+    res.json({ draft });
+  } catch (err) {
+    console.error("Draft email AI error:", err);
+    res.status(500).json({ error: "AI service unavailable" });
+  }
+});
+
 router.delete("/leads/:id/assign-unit", async (req, res) => {
   const params = UnassignUnitParams.safeParse({ id: Number(req.params.id) });
 

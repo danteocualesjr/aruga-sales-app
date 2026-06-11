@@ -143,6 +143,32 @@ export interface AnalyticsSummary {
   unitsByStatus: AnalyticsSummaryUnitsByStatusItem[];
 }
 
+export type ChatMessageRole = typeof ChatMessageRole[keyof typeof ChatMessageRole];
+
+
+export const ChatMessageRole = {
+  user: 'user',
+  assistant: 'assistant',
+} as const;
+
+export interface ChatMessage {
+  role: ChatMessageRole;
+  content: string;
+}
+
+export interface ChatRequest {
+  message: string;
+  history?: ChatMessage[];
+}
+
+export interface ChatResponse {
+  reply: string;
+}
+
+export interface EmailDraft {
+  draft: string;
+}
+
 export interface ErrorResponse {
   error: string;
 }

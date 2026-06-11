@@ -22,7 +22,10 @@ import type {
 import type {
   AnalyticsSummary,
   AssignUnitInput,
+  ChatRequest,
+  ChatResponse,
   CreateLeadInput,
+  EmailDraft,
   ErrorResponse,
   HealthStatus,
   Lead,
@@ -721,6 +724,149 @@ export const useUpdateUnit = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getUpdateUnitMutationOptions(options));
+    }
+
+export const getSendChatMessageUrl = () => {
+
+
+
+
+  return `/api/chat`
+}
+
+/**
+ * Sends a message with conversation history and receives an AI response grounded in live lead and unit data.
+ * @summary Send a message to the AI broker assistant
+ */
+export const sendChatMessage = async (chatRequest: ChatRequest, options?: RequestInit): Promise<ChatResponse> => {
+
+  return customFetch<ChatResponse>(getSendChatMessageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      chatRequest,)
+  }
+);}
+
+
+
+
+export const getSendChatMessageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendChatMessage>>, TError,{data: BodyType<ChatRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendChatMessage>>, TError,{data: BodyType<ChatRequest>}, TContext> => {
+
+const mutationKey = ['sendChatMessage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendChatMessage>>, {data: BodyType<ChatRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendChatMessage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendChatMessageMutationResult = NonNullable<Awaited<ReturnType<typeof sendChatMessage>>>
+    export type SendChatMessageMutationBody = BodyType<ChatRequest>
+    export type SendChatMessageMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Send a message to the AI broker assistant
+ */
+export const useSendChatMessage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendChatMessage>>, TError,{data: BodyType<ChatRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendChatMessage>>,
+        TError,
+        {data: BodyType<ChatRequest>},
+        TContext
+      > => {
+      return useMutation(getSendChatMessageMutationOptions(options));
+    }
+
+export const getDraftEmailUrl = (id: number,) => {
+
+
+
+
+  return `/api/leads/${id}/draft-email`
+}
+
+/**
+ * Generates a personalized follow-up email using the lead's full profile and Aruga brand voice.
+ * @summary Draft a follow-up email for a lead
+ */
+export const draftEmail = async (id: number, options?: RequestInit): Promise<EmailDraft> => {
+
+  return customFetch<EmailDraft>(getDraftEmailUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getDraftEmailMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof draftEmail>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof draftEmail>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['draftEmail'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof draftEmail>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  draftEmail(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DraftEmailMutationResult = NonNullable<Awaited<ReturnType<typeof draftEmail>>>
+
+    export type DraftEmailMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Draft a follow-up email for a lead
+ */
+export const useDraftEmail = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof draftEmail>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof draftEmail>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDraftEmailMutationOptions(options));
     }
 
 export const getGetAnalyticsSummaryUrl = () => {

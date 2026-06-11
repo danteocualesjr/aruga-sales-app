@@ -216,6 +216,36 @@ export const UpdateUnitResponse = zod.object({
 
 
 /**
+ * Sends a message with conversation history and receives an AI response grounded in live lead and unit data.
+ * @summary Send a message to the AI broker assistant
+ */
+export const SendChatMessageBody = zod.object({
+  "message": zod.string(),
+  "history": zod.array(zod.object({
+  "role": zod.enum(['user', 'assistant']),
+  "content": zod.string()
+})).optional()
+})
+
+export const SendChatMessageResponse = zod.object({
+  "reply": zod.string()
+})
+
+
+/**
+ * Generates a personalized follow-up email using the lead's full profile and Aruga brand voice.
+ * @summary Draft a follow-up email for a lead
+ */
+export const DraftEmailParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DraftEmailResponse = zod.object({
+  "draft": zod.string()
+})
+
+
+/**
  * Returns aggregated counts for leads by score, leads by stage, and units by status.
  * @summary Get pipeline analytics summary
  */
