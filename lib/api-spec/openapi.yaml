@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: leads
+    description: Lead management
+  - name: units
+    description: Unit inventory management
 paths:
   /healthz:
     get:
@@ -24,6 +28,155 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /leads:
+    get:
+      operationId: listLeads
+      tags: [leads]
+      summary: List all leads
+      description: Returns all leads, sortable by various fields
+      parameters:
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [score, created_at, budget_range, unit_type]
+          required: false
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+          required: false
+      responses:
+        "200":
+          description: List of leads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Lead"
+    post:
+      operationId: createLead
+      tags: [leads]
+      summary: Create a new lead
+      description: Submits a new prospect lead. AI scoring runs automatically.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLeadInput"
+      responses:
+        "201":
+          description: Lead created with AI scoring
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+
+  /leads/{id}:
+    get:
+      operationId: getLead
+      tags: [leads]
+      summary: Get a lead by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lead details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "404":
+          description: Lead not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateLead
+      tags: [leads]
+      summary: Update broker notes on a lead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLeadInput"
+      responses:
+        "200":
+          description: Updated lead
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "404":
+          description: Lead not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /units:
+    get:
+      operationId: listUnits
+      tags: [units]
+      summary: List all units
+      description: Returns all units with their current availability status
+      responses:
+        "200":
+          description: List of units
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Unit"
+
+  /units/{id}:
+    patch:
+      operationId: updateUnit
+      tags: [units]
+      summary: Update a unit's status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUnitInput"
+      responses:
+        "200":
+          description: Updated unit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unit"
+        "404":
+          description: Unit not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +187,154 @@ components:
       required:
         - status
 
+    LeadScore:
+      type: string
+      enum: [hot, warm, cold]
+
+    UnitType:
+      type: string
+      enum: [studio, 1br, 2br, 3br, villa]
+
+    UnitStatus:
+      type: string
+      enum: [available, reserved, sold]
+
+    BudgetRange:
+      type: string
+      enum:
+        - under_10m
+        - 10m_20m
+        - 20m_40m
+        - 40m_plus
+
+    Timeframe:
+      type: string
+      enum:
+        - within_3_months
+        - 3_to_6_months
+        - 6_to_12_months
+        - over_1_year
+        - just_looking
+
+    Lead:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        nationality:
+          type: string
+        budgetRange:
+          $ref: "#/components/schemas/BudgetRange"
+        unitType:
+          $ref: "#/components/schemas/UnitType"
+        timeframe:
+          $ref: "#/components/schemas/Timeframe"
+        score:
+          $ref: "#/components/schemas/LeadScore"
+        aiSummary:
+          type: string
+          nullable: true
+        brokerNotes:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - phone
+        - nationality
+        - budgetRange
+        - unitType
+        - timeframe
+        - score
+        - createdAt
+        - updatedAt
+
+    CreateLeadInput:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        nationality:
+          type: string
+        budgetRange:
+          $ref: "#/components/schemas/BudgetRange"
+        unitType:
+          $ref: "#/components/schemas/UnitType"
+        timeframe:
+          $ref: "#/components/schemas/Timeframe"
+      required:
+        - name
+        - email
+        - phone
+        - nationality
+        - budgetRange
+        - unitType
+        - timeframe
+
+    UpdateLeadInput:
+      type: object
+      properties:
+        brokerNotes:
+          type: string
+          nullable: true
+
+    Unit:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        unitType:
+          $ref: "#/components/schemas/UnitType"
+        floor:
+          type: integer
+          nullable: true
+        building:
+          type: string
+          nullable: true
+        status:
+          $ref: "#/components/schemas/UnitStatus"
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - unitType
+        - status
+        - updatedAt
+
+    UpdateUnitInput:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/UnitStatus"
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
